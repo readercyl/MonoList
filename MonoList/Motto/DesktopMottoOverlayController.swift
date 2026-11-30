@@ -51,6 +51,8 @@ final class DesktopMottoOverlayController: NSObject {
     private let store: DesktopMottoStore
     private var windows: [UUID: DesktopMottoOverlayWindow] = [:]
     private var editingBannerPanel: NSPanel?
+    private var editingBannerHostingView: NSHostingView<DesktopMottoEditingBannerView>?
+    private var lastBannerLockedState: Bool?
     private var cancellables = Set<AnyCancellable>()
     private var screenObserver: NSObjectProtocol?
 
@@ -88,7 +90,7 @@ final class DesktopMottoOverlayController: NSObject {
             .sink { [weak self] _ in
                 guard let self else { return }
                 self.syncWindows()
-                if self.store.isEditingLayout {
+                if self.store.isEditingLayout, self.lastBannerLockedState != self.store.preferences.lockOverlays {
                     self.syncEditingBanner(visible: true)
                 }
             }
@@ -274,16 +276,18 @@ final class DesktopMottoOverlayController: NSObject {
     private func syncEditingBanner(visible: Bool) {
         if !visible {
             editingBannerPanel?.orderOut(nil)
+            lastBannerLockedState = nil
             return
         }
 
-        let bannerView = DesktopMottoEditingBannerView(restoreLocked: store.preferences.lockOverlays) { [weak self] in
+        let locked = store.preferences.lockOverlays
+        let bannerView = DesktopMottoEditingBannerView(restoreLocked: locked) { [weak self] in
             self?.store.isEditingLayout = false
         }
 
         let panel: NSPanel
-        if let existing = editingBannerPanel {
-            existing.contentView = NSHostingView(rootView: bannerView)
+        if let existing = editingBannerPanel, let hosting = editingBannerHostingView {
+            hosting.rootView = bannerView
             panel = existing
         } else {
             let created = NSPanel(
@@ -297,11 +301,14 @@ final class DesktopMottoOverlayController: NSObject {
             created.hasShadow = true
             created.level = .statusBar
             created.collectionBehavior = [.canJoinAllSpaces, .ignoresCycle, .fullScreenNone]
-            created.contentView = NSHostingView(rootView: bannerView)
+            let hosting = NSHostingView(rootView: bannerView)
+            created.contentView = hosting
             editingBannerPanel = created
+            editingBannerHostingView = hosting
             panel = created
         }
 
+        lastBannerLockedState = locked
         if let size = panel.contentView?.fittingSize, size.width > 0 {
             let screen = NSScreen.main?.visibleFrame
                 ?? NSScreen.screens.first?.visibleFrame

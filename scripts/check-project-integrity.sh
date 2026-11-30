@@ -19,6 +19,7 @@ required_files=(
   "$ROOT_DIR/Tests/AppLaunchSmoke.swift"
   "$ROOT_DIR/Tests/AppSettingsSmoke.swift"
   "$ROOT_DIR/Tests/AppUpdaterSmoke.swift"
+  "$ROOT_DIR/Tests/DesktopMottoSmoke.swift"
   "$ROOT_DIR/Tests/MenuBarBridgeSmoke.swift"
   "$ROOT_DIR/Tests/ReminderSchedulerSmoke.swift"
   "$ROOT_DIR/Tests/TaskDropCoordinatorSmoke.swift"

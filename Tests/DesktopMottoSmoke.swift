@@ -111,6 +111,39 @@ enum DesktopMottoSmoke {
         store3.deleteItem(id: item.id)
         expect(store3.items.isEmpty, "删除提词后列表应清空")
 
+        // 关闭总开关或隐藏全部短句时应自动退出布局调整态
+        let visibleItem = store3.addItem(style: .card, in: screen, initialText: "可见测试")
+        store3.isEditingLayout = true
+        store3.mutateItem(id: visibleItem.id) { $0.isVisible = false }
+        expect(!store3.isEditingLayout, "所有短句隐藏后应自动退出桌面布局调整态")
+        store3.mutateItem(id: visibleItem.id) { $0.isVisible = true }
+        store3.isEditingLayout = true
+        store3.updatePreferences { $0.isEnabled = false }
+        expect(!store3.isEditingLayout, "关闭桌面短句总开关后应自动退出桌面布局调整态")
+
+        // 防抖保存与 flushPendingSave 落盘验证
+        store3.mutateItem(id: visibleItem.id, debounced: true) { $0.text = "防抖更新内容" }
+        store3.flushPendingSave()
+        let flushedStore = DesktopMottoStore(fileURL: primaryURL, backupFileURL: backupURL)
+        expect(flushedStore.items.first?.displayText == "防抖更新内容", "flushPendingSave 应将防抖待写内容立即落盘")
+
+        // 未来 schemaVersion 只读保护，不覆写原文件
+        let futureURL = tempDir.appendingPathComponent("future.json")
+        let futureJSON = """
+        {
+          "schemaVersion": 99,
+          "items": [],
+          "preferences": { "isEnabled": true, "lockOverlays": false, "showOnAllSpaces": true }
+        }
+        """
+        try! futureJSON.data(using: .utf8)!.write(to: futureURL, options: .atomic)
+        let futureStore = DesktopMottoStore(fileURL: futureURL)
+        expect(futureStore.loadOutcome == .unsupportedFutureSchema, "更高 schemaVersion 应识别为 unsupportedFutureSchema")
+        expect(futureStore.isWritePaused, "更高 schemaVersion 应暂停写入保护原文件")
+        _ = futureStore.addItem(style: .card, in: screen, initialText: "不应写入")
+        let untouched = try! String(contentsOf: futureURL, encoding: .utf8)
+        expect(untouched.contains("\"schemaVersion\": 99"), "暂停写入期间不得覆盖未来版本数据文件")
+
         if failures.isEmpty {
             print("Desktop motto smoke passed (\(passed) assertions).")
             exit(0)

@@ -1,20 +1,6 @@
 import AppKit
 import SwiftUI
 
-private enum MottoPanelStyle {
-    static let pagePadding: CGFloat = 16
-    static let cardSpacing: CGFloat = 10
-    static let cardPadding: CGFloat = 14
-    static let cardCornerRadius: CGFloat = 11
-    static let cardOpacity = 0.035
-    static let headingSize: CGFloat = 12
-    static let headingIconSpacing: CGFloat = 5
-    static let headingContentSpacing: CGFloat = 10
-    static let rowHeight: CGFloat = 28
-    static let rowLabelSize: CGFloat = 14
-    static let controlHeight: CGFloat = 26
-}
-
 struct DesktopMottoManagementView: View {
     @ObservedObject var store: DesktopMottoStore
     let onAddItem: (DesktopMottoStyle) -> Void
@@ -27,17 +13,44 @@ struct DesktopMottoManagementView: View {
             Divider().opacity(0.45)
 
             ScrollView(.vertical) {
-                VStack(alignment: .leading, spacing: MottoPanelStyle.cardSpacing) {
+                VStack(alignment: .leading, spacing: SettingsStyle.cardSpacing) {
+                    if let saveError = store.lastSaveError {
+                        saveErrorBanner(message: saveError)
+                    }
                     controlSection
                     itemsSection
                 }
-                .padding(MottoPanelStyle.pagePadding)
+                .padding(SettingsStyle.pagePadding)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
             }
             .scrollBounceBehavior(.always, axes: .vertical)
         }
         .background(Color.white)
         .environment(\.colorScheme, .light)
+        .onDisappear {
+            store.flushPendingSave()
+        }
+    }
+
+    private func saveErrorBanner(message: String) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.triangle")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(.orange)
+            Text(message)
+                .font(.system(size: 12))
+                .foregroundStyle(.primary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            if !store.isWritePaused {
+                Button("重试") {
+                    store.retrySave()
+                }
+                .buttonStyle(MottoQuietButtonStyle())
+            }
+        }
+        .padding(10)
+        .background(Color.orange.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
     }
 
     private var headerBar: some View {
@@ -74,6 +87,7 @@ struct DesktopMottoManagementView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .disabled(store.isWritePaused)
             .help("新增桌面短句")
         }
         .padding(.horizontal, 14)
@@ -81,8 +95,8 @@ struct DesktopMottoManagementView: View {
     }
 
     private var controlSection: some View {
-        MottoSectionCard(title: "显示", systemImage: "rectangle.on.rectangle") {
-            VStack(spacing: 8) {
+        SettingsCard(title: "显示", systemImage: "rectangle.on.rectangle") {
+            VStack(spacing: SettingsStyle.rowSpacing) {
                 mottoRow(label: "启用桌面短句") {
                     Toggle(
                         "",
@@ -94,7 +108,7 @@ struct DesktopMottoManagementView: View {
                         )
                     )
                     .labelsHidden()
-                    .toggleStyle(MottoSwitchStyle())
+                    .toggleStyle(SettingsSwitchStyle())
                 }
 
                 mottoRow(label: "锁定位置") {
@@ -108,7 +122,7 @@ struct DesktopMottoManagementView: View {
                         )
                     )
                     .labelsHidden()
-                    .toggleStyle(MottoSwitchStyle())
+                    .toggleStyle(SettingsSwitchStyle())
                 }
 
                 mottoRow(label: "在所有桌面显示") {
@@ -122,7 +136,7 @@ struct DesktopMottoManagementView: View {
                         )
                     )
                     .labelsHidden()
-                    .toggleStyle(MottoSwitchStyle())
+                    .toggleStyle(SettingsSwitchStyle())
                 }
 
                 if !store.items.isEmpty {
@@ -130,6 +144,10 @@ struct DesktopMottoManagementView: View {
                         Button(store.isEditingLayout ? "完成调整" : "调整位置") {
                             if !store.preferences.isEnabled && !store.isEditingLayout {
                                 store.updatePreferences { $0.isEnabled = true }
+                            }
+                            if !store.isEditingLayout && !store.items.contains(where: \.isVisible),
+                               let firstID = store.items.first?.id {
+                                store.mutateItem(id: firstID) { $0.isVisible = true }
                             }
                             store.isEditingLayout.toggle()
                         }
@@ -141,7 +159,7 @@ struct DesktopMottoManagementView: View {
     }
 
     private var itemsSection: some View {
-        MottoSectionCard(title: "短句", systemImage: "quote.opening") {
+        SettingsCard(title: "短句", systemImage: "quote.opening") {
             if store.items.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("在桌面放一句话或几个词，随时提醒自己。")
@@ -153,6 +171,7 @@ struct DesktopMottoManagementView: View {
                         onAddItem(.card)
                     }
                     .buttonStyle(MottoQuietButtonStyle())
+                    .disabled(store.isWritePaused)
                 }
             } else {
                 VStack(spacing: 10) {
@@ -282,11 +301,7 @@ struct DesktopMottoManagementView: View {
                                 .foregroundStyle(.primary)
                                 .padding(.horizontal, 9)
                                 .frame(height: 24)
-                                .background(Color.white, in: RoundedRectangle(cornerRadius: 5))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 5)
-                                        .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
-                                )
+                                .modifier(SettingValueBackground())
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
@@ -339,14 +354,14 @@ struct DesktopMottoManagementView: View {
         label: String,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: SettingsStyle.rowControlSpacing) {
             Text(label)
-                .font(.system(size: MottoPanelStyle.rowLabelSize, weight: .medium))
+                .font(.system(size: SettingsStyle.rowLabelSize, weight: .medium))
                 .foregroundStyle(.primary)
             Spacer()
             content()
         }
-        .frame(minHeight: MottoPanelStyle.rowHeight)
+        .frame(minHeight: SettingsStyle.rowHeight)
     }
 
     private func compactRow<Content: View>(
@@ -360,41 +375,15 @@ struct DesktopMottoManagementView: View {
             Spacer()
             content()
         }
-        .frame(minHeight: 26)
+        .frame(minHeight: SettingsStyle.controlHeight)
     }
 
     private func textBinding(for item: DesktopMottoItem) -> Binding<String> {
         Binding(
             get: { item.text },
             set: { value in
-                store.mutateItem(id: item.id) { $0.text = value }
+                store.mutateItem(id: item.id, debounced: true) { $0.text = value }
             }
-        )
-    }
-}
-
-private struct MottoSectionCard<Content: View>: View {
-    let title: String
-    let systemImage: String
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: MottoPanelStyle.headingContentSpacing) {
-            HStack(spacing: MottoPanelStyle.headingIconSpacing) {
-                Image(systemName: systemImage)
-                    .font(.system(size: MottoPanelStyle.headingSize, weight: .semibold))
-                Text(title)
-                    .font(.system(size: MottoPanelStyle.headingSize, weight: .semibold))
-            }
-            .foregroundStyle(.secondary)
-
-            content()
-        }
-        .padding(MottoPanelStyle.cardPadding)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(
-            Color.primary.opacity(MottoPanelStyle.cardOpacity),
-            in: RoundedRectangle(cornerRadius: MottoPanelStyle.cardCornerRadius)
         )
     }
 }
@@ -408,7 +397,7 @@ private struct MottoQuietButtonStyle: ButtonStyle {
             .font(.system(size: 12.5, weight: .medium))
             .foregroundStyle(destructive ? Color.red : (highlighted ? Color.white : Color.primary))
             .padding(.horizontal, 10)
-            .frame(height: MottoPanelStyle.controlHeight)
+            .frame(height: SettingsStyle.controlHeight)
             .background(
                 highlighted
                     ? Color.accentColor
@@ -422,32 +411,5 @@ private struct MottoQuietButtonStyle: ButtonStyle {
                         lineWidth: 0.5
                     )
             )
-    }
-}
-
-private struct MottoSwitchStyle: ToggleStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        Button {
-            configuration.isOn.toggle()
-        } label: {
-            Capsule()
-                .fill(
-                    configuration.isOn
-                        ? Color.accentColor
-                        : Color.primary.opacity(0.16)
-                )
-                .frame(width: 40, height: 20)
-                .overlay {
-                    Circle()
-                        .fill(Color.white)
-                        .frame(width: 16, height: 16)
-                        .shadow(color: Color.black.opacity(0.18), radius: 1.5, x: 0, y: 1)
-                        .offset(x: configuration.isOn ? 9 : -9)
-                }
-                .frame(height: 28)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .animation(.easeOut(duration: 0.12), value: configuration.isOn)
     }
 }

@@ -92,17 +92,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             store: desktopMottoStore,
             onAddItem: { [weak self] style in
                 guard let self else { return }
-                let bounds = self.mottoOverlayController?.activeScreenVisibleBounds()
-                    ?? NSScreen.main?.visibleFrame
-                    ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+                let bounds = self.mottoVisibleBounds(for: nil)
                 self.mottoStore?.addItem(style: style, in: bounds)
             },
             onMoveItem: { [weak self] id, preset in
                 guard let self else { return }
                 let currentRect = self.mottoStore?.items.first(where: { $0.id == id })?.frame.cgRect
-                let bounds = self.mottoOverlayController?.activeScreenVisibleBounds(for: currentRect)
-                    ?? NSScreen.main?.visibleFrame
-                    ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+                let bounds = self.mottoVisibleBounds(for: currentRect)
                 self.mottoStore?.moveItem(id: id, to: preset, in: bounds)
             }
         )
@@ -514,6 +510,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         // 未回车的草稿行只在内存里，退出前补一次落盘
         windowCoordinator?.commitPendingDraft()
+        mottoStore?.flushPendingSave()
         updateCheckTimer?.invalidate()
         dailyReminderRefreshTimer?.invalidate()
         menuBarHelperApplication?.terminate()
@@ -691,6 +688,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.menuBarHelperApplication = application
             }
         }
+    }
+
+    private func mottoVisibleBounds(for rect: CGRect?) -> CGRect {
+        mottoOverlayController?.activeScreenVisibleBounds(for: rect)
+            ?? NSScreen.main?.visibleFrame
+            ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
     }
 
     private func showOrFocusMainPanelAtFallback() {

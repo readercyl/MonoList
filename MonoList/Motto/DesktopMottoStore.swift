@@ -6,6 +6,7 @@ enum DesktopMottoLoadOutcome: Equatable {
     case loadedPrimary
     case recoveredFromBackup
     case initializedEmpty
+    case unsupportedFutureSchema
 }
 
 @MainActor
@@ -16,10 +17,16 @@ final class DesktopMottoStore: ObservableObject {
     @Published private(set) var loadOutcome: DesktopMottoLoadOutcome
     @Published private(set) var lastSaveError: String?
 
+    var isWritePaused: Bool {
+        loadOutcome == .unsupportedFutureSchema
+    }
+
     let fileURL: URL
     let backupFileURL: URL
     private let writer: any AtomicWriting
     private let fileManager: FileManager
+    private var pendingSaveWorkItem: DispatchWorkItem?
+    private var hasPendingSave = false
 
     init(
         fileURL: URL,
@@ -35,16 +42,28 @@ final class DesktopMottoStore: ObservableObject {
         self.fileManager = fileManager
 
         let decoder = Self.makeDecoder()
-        if let loaded = Self.readDatabase(from: fileURL, decoder: decoder) {
+        switch Self.readDatabase(from: fileURL, decoder: decoder) {
+        case let .loaded(loaded):
             self.database = loaded
             self.loadOutcome = .loadedPrimary
-        } else if let recovered = Self.readDatabase(from: self.backupFileURL, decoder: decoder) {
-            self.database = recovered
-            self.loadOutcome = .recoveredFromBackup
-            self.persist(recovered)
-        } else {
+        case .unsupportedFutureSchema:
             self.database = DesktopMottoDatabase()
-            self.loadOutcome = .initializedEmpty
+            self.loadOutcome = .unsupportedFutureSchema
+            self.lastSaveError = "检测到更高版本的桌面短句数据文件，已暂停写入以避免覆盖。"
+        case .missingOrCorrupt:
+            switch Self.readDatabase(from: self.backupFileURL, decoder: decoder) {
+            case let .loaded(recovered):
+                self.database = recovered
+                self.loadOutcome = .recoveredFromBackup
+                self.persist(recovered)
+            case .unsupportedFutureSchema:
+                self.database = DesktopMottoDatabase()
+                self.loadOutcome = .unsupportedFutureSchema
+                self.lastSaveError = "检测到更高版本的桌面短句备份文件，已暂停写入以避免覆盖。"
+            case .missingOrCorrupt:
+                self.database = DesktopMottoDatabase()
+                self.loadOutcome = .initializedEmpty
+            }
         }
 
         self.selectedItemID = self.database.items.first?.id
@@ -56,6 +75,10 @@ final class DesktopMottoStore: ObservableObject {
 
     var preferences: DesktopMottoPreferences {
         database.preferences
+    }
+
+    var hasVisibleItems: Bool {
+        preferences.isEnabled && items.contains(where: \.isVisible)
     }
 
     @discardableResult
@@ -85,40 +108,35 @@ final class DesktopMottoStore: ObservableObject {
         var next = database
         next.preferences.isEnabled = true
         next.items.append(item)
-        commit(next)
+        commit(next, debounced: false)
         selectedItemID = item.id
         return item
     }
 
-    func updateItem(_ item: DesktopMottoItem) {
-        guard let idx = database.items.firstIndex(where: { $0.id == item.id }) else { return }
-        guard database.items[idx] != item else { return }
-        var next = database
-        next.items[idx] = item
-        commit(next)
-    }
-
-    func mutateItem(id: UUID, _ transform: (inout DesktopMottoItem) -> Void) {
+    func mutateItem(
+        id: UUID,
+        debounced: Bool = false,
+        _ transform: (inout DesktopMottoItem) -> Void
+    ) {
         guard let idx = database.items.firstIndex(where: { $0.id == id }) else { return }
         var copy = database.items[idx]
         transform(&copy)
         guard database.items[idx] != copy else { return }
         var next = database
         next.items[idx] = copy
-        commit(next)
+        commit(next, debounced: debounced)
+        exitLayoutEditingIfNoVisibleItems()
     }
 
     func deleteItem(id: UUID) {
         guard let idx = database.items.firstIndex(where: { $0.id == id }) else { return }
         var next = database
         next.items.remove(at: idx)
-        commit(next)
+        commit(next, debounced: false)
         if selectedItemID == id {
             selectedItemID = next.items.first?.id
         }
-        if next.items.isEmpty {
-            isEditingLayout = false
-        }
+        exitLayoutEditingIfNoVisibleItems()
     }
 
     func updateFrame(id: UUID, rect: CGRect, visibleBounds: CGRect) {
@@ -143,15 +161,57 @@ final class DesktopMottoStore: ObservableObject {
         guard prefs != database.preferences else { return }
         var next = database
         next.preferences = prefs
-        commit(next)
+        commit(next, debounced: false)
+        exitLayoutEditingIfNoVisibleItems()
     }
 
-    private func commit(_ next: DesktopMottoDatabase) {
+    func flushPendingSave() {
+        pendingSaveWorkItem?.cancel()
+        pendingSaveWorkItem = nil
+        guard hasPendingSave else { return }
+        hasPendingSave = false
+        persist(database)
+    }
+
+    func retrySave() {
+        guard !isWritePaused else { return }
+        pendingSaveWorkItem?.cancel()
+        pendingSaveWorkItem = nil
+        hasPendingSave = false
+        persist(database)
+    }
+
+    private func exitLayoutEditingIfNoVisibleItems() {
+        if isEditingLayout && !hasVisibleItems {
+            isEditingLayout = false
+        }
+    }
+
+    private func commit(_ next: DesktopMottoDatabase, debounced: Bool) {
         database = next
-        persist(next)
+        guard !isWritePaused else { return }
+
+        pendingSaveWorkItem?.cancel()
+        pendingSaveWorkItem = nil
+
+        if debounced {
+            hasPendingSave = true
+            let work = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                self.pendingSaveWorkItem = nil
+                self.hasPendingSave = false
+                self.persist(self.database)
+            }
+            pendingSaveWorkItem = work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+        } else {
+            hasPendingSave = false
+            persist(next)
+        }
     }
 
     private func persist(_ next: DesktopMottoDatabase) {
+        guard !isWritePaused else { return }
         do {
             if fileManager.fileExists(atPath: fileURL.path),
                let existing = try? Data(contentsOf: fileURL),
@@ -166,11 +226,23 @@ final class DesktopMottoStore: ObservableObject {
         }
     }
 
-    private static func readDatabase(from url: URL, decoder: JSONDecoder) -> DesktopMottoDatabase? {
+    private enum ReadResult {
+        case loaded(DesktopMottoDatabase)
+        case unsupportedFutureSchema
+        case missingOrCorrupt
+    }
+
+    private static func readDatabase(from url: URL, decoder: JSONDecoder) -> ReadResult {
         guard let data = try? Data(contentsOf: url), !data.isEmpty else {
-            return nil
+            return .missingOrCorrupt
         }
-        return try? decoder.decode(DesktopMottoDatabase.self, from: data)
+        guard let decoded = try? decoder.decode(DesktopMottoDatabase.self, from: data) else {
+            return .missingOrCorrupt
+        }
+        if decoded.schemaVersion > DesktopMottoDatabase.currentSchemaVersion {
+            return .unsupportedFutureSchema
+        }
+        return .loaded(decoded)
     }
 
     private static func makeEncoder() -> JSONEncoder {

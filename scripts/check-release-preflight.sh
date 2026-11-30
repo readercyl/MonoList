@@ -10,6 +10,7 @@ CHECKS=(
   check-ui-source-style.sh
   check-reminder-scheduler.sh
   check-menu-bar-bridge.sh
+  check-desktop-motto.sh
   check-window-coordinator.sh
   check-project-integrity.sh
   check-app-updater.sh

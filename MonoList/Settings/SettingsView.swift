@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-private enum SettingsStyle {
+enum SettingsStyle {
     static let pagePadding: CGFloat = 16
     static let cardSpacing: CGFloat = 10
     static let cardPadding: CGFloat = 14
@@ -563,7 +563,7 @@ struct SettingsView: View {
     }
 }
 
-private struct SettingsCard<Content: View>: View {
+struct SettingsCard<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     let title: String
     let systemImage: String
@@ -646,7 +646,7 @@ private struct FixedQuietButtonStyle: ButtonStyle {
     }
 }
 
-private struct SettingsSwitchStyle: ToggleStyle {
+struct SettingsSwitchStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Button {
             configuration.isOn.toggle()
@@ -741,7 +741,7 @@ private struct SettingsPopupButton: View {
     private static let menuRowHeight: CGFloat = 28
 }
 
-private struct SettingValueBackground: ViewModifier {
+struct SettingValueBackground: ViewModifier {
     var isPressed = false
 
     func body(content: Content) -> some View {
