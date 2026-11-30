@@ -65,6 +65,7 @@ enum DesktopMottoSmoke {
         // 单条文本更新与持久化
         store1.mutateItem(id: item.id) { copy in
             copy.text = "保持克制"
+            copy.style = .whiteCard
             copy.textSize = .extraLarge
         }
         store1.updatePreferences { $0.lockOverlays = true }
@@ -72,6 +73,7 @@ enum DesktopMottoSmoke {
         let store2 = DesktopMottoStore(fileURL: primaryURL, backupFileURL: backupURL)
         expect(store2.loadOutcome == .loadedPrimary, "正常重载应读取主文件")
         expect(store2.items.first?.displayText == "保持克制", "重载后单条内容应保留")
+        expect(store2.items.first?.style == .whiteCard, "重载后白底黑字形态应保留")
         expect(store2.items.first?.textSize == .extraLarge, "重载后特大字号应保留")
         expect(store2.preferences.lockOverlays == true, "锁定偏好应持久化")
 

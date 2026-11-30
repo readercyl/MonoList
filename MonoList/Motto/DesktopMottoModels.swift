@@ -3,6 +3,7 @@ import Foundation
 
 enum DesktopMottoStyle: String, Codable, CaseIterable, Identifiable {
     case card
+    case whiteCard
     case plainText
 
     var id: String { rawValue }
@@ -10,10 +11,16 @@ enum DesktopMottoStyle: String, Codable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .card:
-            return "卡片"
+            return "毛玻璃"
+        case .whiteCard:
+            return "白底黑字"
         case .plainText:
             return "纯文字"
         }
+    }
+
+    var isCardContainer: Bool {
+        self == .card || self == .whiteCard
     }
 }
 

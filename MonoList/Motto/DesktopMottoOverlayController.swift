@@ -36,6 +36,16 @@ private final class ContextPositionPayload: NSObject {
     }
 }
 
+private final class ContextStylePayload: NSObject {
+    let itemID: UUID
+    let style: DesktopMottoStyle
+
+    init(itemID: UUID, style: DesktopMottoStyle) {
+        self.itemID = itemID
+        self.style = style
+    }
+}
+
 @MainActor
 final class DesktopMottoOverlayController: NSObject {
     private let store: DesktopMottoStore
@@ -179,15 +189,21 @@ final class DesktopMottoOverlayController: NSObject {
         editItem.representedObject = itemID
         menu.addItem(editItem)
 
-        let switchTitle = item.style == .card ? "切换为纯文字" : "切换为卡片"
-        let switchItem = NSMenuItem(
-            title: switchTitle,
-            action: #selector(contextToggleStyle(_:)),
-            keyEquivalent: ""
-        )
-        switchItem.target = self
-        switchItem.representedObject = itemID
-        menu.addItem(switchItem)
+        let styleParent = NSMenuItem(title: "切换形态", action: nil, keyEquivalent: "")
+        let styleMenu = NSMenu()
+        for style in DesktopMottoStyle.allCases {
+            let styleItem = NSMenuItem(
+                title: style.title,
+                action: #selector(contextSelectStyle(_:)),
+                keyEquivalent: ""
+            )
+            styleItem.target = self
+            styleItem.state = item.style == style ? .on : .off
+            styleItem.representedObject = ContextStylePayload(itemID: itemID, style: style)
+            styleMenu.addItem(styleItem)
+        }
+        styleParent.submenu = styleMenu
+        menu.addItem(styleParent)
 
         let positionParent = NSMenuItem(title: "移到桌面位置", action: nil, keyEquivalent: "")
         let positionMenu = NSMenu()
@@ -232,10 +248,10 @@ final class DesktopMottoOverlayController: NSObject {
         onRequestEditItem?(id)
     }
 
-    @objc private func contextToggleStyle(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? UUID else { return }
-        store.mutateItem(id: id) { item in
-            item.style = item.style == .card ? .plainText : .card
+    @objc private func contextSelectStyle(_ sender: NSMenuItem) {
+        guard let payload = sender.representedObject as? ContextStylePayload else { return }
+        store.mutateItem(id: payload.itemID) { item in
+            item.style = payload.style
         }
     }
 

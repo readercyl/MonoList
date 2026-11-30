@@ -38,12 +38,19 @@ struct DesktopMottoOverlayView: View {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
                         .strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5)
                 }
+            } else if item.style == .whiteCard {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color.white.opacity(0.96))
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(Color.black.opacity(0.08), lineWidth: 0.5)
+                }
             }
 
             Text(item.displayText)
                 .font(.system(
                     size: item.textSize.pointSize,
-                    weight: item.style == .plainText ? .semibold : .medium,
+                    weight: item.style == .card ? .medium : .semibold,
                     design: .default
                 ))
                 .foregroundStyle(resolvedTextColor)
@@ -51,8 +58,8 @@ struct DesktopMottoOverlayView: View {
                 .lineSpacing(max(4, item.textSize.pointSize * 0.16))
                 .minimumScaleFactor(0.45)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: resolvedFrameAlignment)
-                .padding(.horizontal, item.style == .card ? 22 : 10)
-                .padding(.vertical, item.style == .card ? 16 : 8)
+                .padding(.horizontal, item.style.isCardContainer ? 22 : 10)
+                .padding(.vertical, item.style.isCardContainer ? 16 : 8)
                 .shadow(
                     color: item.style == .plainText ? Color.black.opacity(0.42) : .clear,
                     radius: item.style == .plainText ? 7 : 0,
@@ -79,6 +86,8 @@ struct DesktopMottoOverlayView: View {
         switch item.style {
         case .card:
             return .primary
+        case .whiteCard:
+            return Color(red: 0.08, green: 0.08, blue: 0.09)
         case .plainText:
             return Color.white.opacity(0.94)
         }
@@ -101,13 +110,13 @@ struct DesktopMottoOverlayView: View {
     }
 
     private var editingChrome: some View {
-        let radius: CGFloat = item.style == .card ? 14 : 12
+        let radius: CGFloat = item.style.isCardContainer ? 14 : 12
         return ZStack {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(item.style == .plainText ? Color.black.opacity(0.18) : Color.clear)
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .strokeBorder(
-                    Color.primary.opacity(0.45),
+                    item.style == .whiteCard ? Color.black.opacity(0.35) : Color.primary.opacity(0.45),
                     style: StrokeStyle(lineWidth: 1, dash: [5, 4])
                 )
 
@@ -127,10 +136,13 @@ struct DesktopMottoOverlayView: View {
     }
 
     private var hoverChrome: some View {
-        let radius: CGFloat = item.style == .card ? 14 : 12
+        let radius: CGFloat = item.style.isCardContainer ? 14 : 12
+        let borderColor = item.style == .whiteCard
+            ? Color.black.opacity(0.20)
+            : Color.white.opacity(0.24)
         return ZStack {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.24), lineWidth: 0.75)
+                .strokeBorder(borderColor, lineWidth: 0.75)
 
             VStack {
                 Spacer()
