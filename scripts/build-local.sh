@@ -58,14 +58,27 @@ while IFS= read -r source_file; do
   SWIFT_SOURCES+=("$source_file")
 done < <(find "$ROOT_DIR/MonoList" -name '*.swift' | sort)
 
+MODULE_CACHE="/tmp/monolist-module-cache"
+mkdir -p "$MODULE_CACHE"
+SDK_ARGS=()
+if [[ -n "${MONOLIST_SDK:-}" ]]; then
+  SDK_ARGS=(-sdk "$MONOLIST_SDK")
+elif [[ -d "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk" ]]; then
+  SDK_ARGS=(-sdk "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk")
+fi
+
 swiftc \
   -O \
+  -module-cache-path "$MODULE_CACHE" \
+  "${SDK_ARGS[@]}" \
   -target "$SWIFT_TARGET" \
   "${SWIFT_SOURCES[@]}" \
   -o "$EXECUTABLE"
 
 swiftc \
   -O \
+  -module-cache-path "$MODULE_CACHE" \
+  "${SDK_ARGS[@]}" \
   -target "$SWIFT_TARGET" \
   "$ROOT_DIR/MonoList/App/MenuBarBridgeProtocol.swift" \
   "$ROOT_DIR/MonoList/App/MenuBarIconRenderer.swift" \
@@ -73,9 +86,36 @@ swiftc \
   -o "$HELPER_EXECUTABLE"
 
 rm -rf "$ICONSET_DIR" "$GENERATED_ICON"
-swift "$ROOT_DIR/scripts/generate-app-icon.swift" "$ICONSET_DIR"
-iconutil -c icns "$ICONSET_DIR" -o "$GENERATED_ICON"
-cp "$GENERATED_ICON" "$RESOURCES_DIR/AppIcon.icns"
+swift -module-cache-path "$MODULE_CACHE" "${SDK_ARGS[@]}" "$ROOT_DIR/scripts/generate-app-icon.swift" "$ICONSET_DIR"
+if iconutil -c icns "$ICONSET_DIR" -o "$GENERATED_ICON" 2>/dev/null; then
+  cp "$GENERATED_ICON" "$RESOURCES_DIR/AppIcon.icns"
+else
+  python3 - "$ICONSET_DIR" "$RESOURCES_DIR/AppIcon.icns" <<'PY'
+import os, struct, sys
+iconset, out_path = sys.argv[1], sys.argv[2]
+mapping = [
+    (b"icp4", "icon_16x16.png"),
+    (b"icp5", "icon_32x32.png"),
+    (b"ic11", "icon_16x16@2x.png"),
+    (b"icp6", "icon_32x32@2x.png"),
+    (b"ic07", "icon_128x128.png"),
+    (b"ic13", "icon_128x128@2x.png"),
+    (b"ic08", "icon_256x256.png"),
+    (b"ic14", "icon_256x256@2x.png"),
+    (b"ic09", "icon_512x512.png"),
+    (b"ic10", "icon_512x512@2x.png"),
+]
+body = bytearray()
+for ostype, filename in mapping:
+    path = os.path.join(iconset, filename)
+    if os.path.isfile(path):
+        data = open(path, "rb").read()
+        body += ostype + struct.pack(">I", 8 + len(data)) + data
+with open(out_path, "wb") as f:
+    f.write(b"icns" + struct.pack(">I", 8 + len(body)) + body)
+PY
+fi
+rm -rf "$ICONSET_DIR" "$GENERATED_ICON"
 ICON_PLIST=$'    <key>CFBundleIconFile</key>\n    <string>AppIcon.icns</string>'
 
 cat > "$CONTENTS_DIR/Info.plist" <<PLIST

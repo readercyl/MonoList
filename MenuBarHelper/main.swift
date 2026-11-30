@@ -76,6 +76,11 @@ final class MenuBarHelperDelegate: NSObject, NSApplicationDelegate {
                 action: #selector(showHome),
                 keyEquivalent: ""
             )
+            menu.addItem(
+                withTitle: "桌面提词",
+                action: #selector(showMottos),
+                keyEquivalent: ""
+            )
             menu.addItem(.separator())
             menu.addItem(
                 withTitle: "设置",
@@ -152,6 +157,15 @@ final class MenuBarHelperDelegate: NSObject, NSApplicationDelegate {
     private func showHome() {
         DistributedNotificationCenter.default().postNotificationName(
             MenuBarBridgeProtocol.showHome,
+            object: MenuBarBridgeProtocol.channel(parentProcessID: parentProcessID),
+            deliverImmediately: true
+        )
+    }
+
+    @objc
+    private func showMottos() {
+        DistributedNotificationCenter.default().postNotificationName(
+            MenuBarBridgeProtocol.showMottos,
             object: MenuBarBridgeProtocol.channel(parentProcessID: parentProcessID),
             deliverImmediately: true
         )

@@ -68,6 +68,9 @@ final class WindowCoordinator {
     private var updater: AppUpdater?
     private var onInstallUpdate: ((AppUpdate) -> Void)?
     private var onTestReminder: (() -> Void)?
+    private var mottoStore: DesktopMottoStore?
+    private var onAddMotto: ((DesktopMottoStyle) -> Void)?
+    private var onCenterMotto: ((UUID) -> Void)?
     private var menuBarAnchor: NSPoint?
     private var menuBarButtonFrame: NSRect?
 
@@ -141,6 +144,16 @@ final class WindowCoordinator {
         self.updater = updater
         self.onInstallUpdate = onInstallUpdate
         self.onTestReminder = onTestReminder
+    }
+
+    func configureMottos(
+        store: DesktopMottoStore,
+        onAddItem: @escaping (DesktopMottoStyle) -> Void,
+        onCenterItem: @escaping (UUID) -> Void
+    ) {
+        mottoStore = store
+        onAddMotto = onAddItem
+        onCenterMotto = onCenterItem
     }
 
     func toggleMainPanel(relativeTo button: NSStatusBarButton) {
@@ -308,12 +321,23 @@ final class WindowCoordinator {
     }
 
     func showSettings() {
-        showHome(showSettings: true)
+        showHome(section: .settings)
+    }
+
+    func showMottos(selecting itemID: UUID? = nil) {
+        if let itemID {
+            mottoStore?.selectedItemID = itemID
+        }
+        showHome(section: .mottos)
     }
 
     func showHome(showSettings: Bool = false) {
+        showHome(section: showSettings ? .settings : .tasks)
+    }
+
+    private func showHome(section: HomeSection) {
         closeMainPanel()
-        homePresentationState.section = showSettings ? .settings : .tasks
+        homePresentationState.section = section
         guard let settingsValue = self.settings,
               let reminderScheduler,
               let loginItemController,
@@ -349,6 +373,9 @@ final class WindowCoordinator {
                 reminderScheduler: reminderScheduler,
                 loginItemController: loginItemController,
                 updater: updater,
+                mottoStore: mottoStore,
+                onAddMotto: onAddMotto ?? { _ in },
+                onCenterMotto: onCenterMotto ?? { _ in },
                 onInstallUpdate: onInstallUpdate ?? { _ in },
                 onTestReminder: onTestReminder ?? {},
                 onWindowReady: { [weak window] in

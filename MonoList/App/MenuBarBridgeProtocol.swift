@@ -23,6 +23,9 @@ enum MenuBarBridgeProtocol {
     static let showHome = Notification.Name(
         "com.qingcheng.monolist.menubar.v2.showHome"
     )
+    static let showMottos = Notification.Name(
+        "com.qingcheng.monolist.menubar.v2.showMottos"
+    )
     static let quit = Notification.Name(
         "com.qingcheng.monolist.menubar.v2.quit"
     )

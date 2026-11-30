@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 
 enum HomeSection: String {
     case tasks
+    case mottos
     case settings
 }
 
@@ -20,6 +21,9 @@ struct HomeView: View {
     @ObservedObject var reminderScheduler: ReminderScheduler
     @ObservedObject var loginItemController: LoginItemController
     @ObservedObject var updater: AppUpdater
+    let mottoStore: DesktopMottoStore?
+    let onAddMotto: (DesktopMottoStyle) -> Void
+    let onCenterMotto: (UUID) -> Void
     let onInstallUpdate: (AppUpdate) -> Void
     let onTestReminder: () -> Void
     let onWindowReady: () -> Void
@@ -80,6 +84,13 @@ struct HomeView: View {
                 )
             } else if presentation.section == .settings {
                 settingsContent
+            } else if presentation.section == .mottos, let mottoStore {
+                DesktopMottoManagementView(
+                    store: mottoStore,
+                    onAddItem: onAddMotto,
+                    onCenterItem: onCenterMotto,
+                    onBack: { presentation.section = .tasks }
+                )
             } else {
                 taskContent
             }
@@ -249,6 +260,20 @@ struct HomeView: View {
             }
             .buttonStyle(HomeHeaderIconButtonStyle())
             .help("新增待办")
+
+            if mottoStore != nil {
+                Button {
+                    clearInteraction()
+                    presentation.section = .mottos
+                } label: {
+                    Image(systemName: "quote.opening")
+                        .font(.system(size: 14))
+                        .frame(width: 30, height: 30)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(HomeHeaderIconButtonStyle())
+                .help("桌面提词")
+            }
 
             Menu {
                 Button("清空未完成任务") { clearAction = .pending }

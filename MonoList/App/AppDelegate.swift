@@ -6,6 +6,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private static var retainedDelegate: AppDelegate?
     private var cliService: TaskCLIService?
     private var taskStore: TaskStore?
+    private var mottoStore: DesktopMottoStore?
+    private var mottoOverlayController: DesktopMottoOverlayController?
     private var windowCoordinator: WindowCoordinator?
     private var appSettings: AppSettings?
     private var loginItemController: LoginItemController?
@@ -46,6 +48,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let store = TaskStore(
             fileURL: applicationSupportURL.appendingPathComponent("tasks.json")
         )
+        let desktopMottoStore = DesktopMottoStore(
+            fileURL: applicationSupportURL.appendingPathComponent("desktop-mottos.json")
+        )
         let settings = AppSettings(
             fileURL: applicationSupportURL.appendingPathComponent("settings.json")
         )
@@ -83,8 +88,40 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 self?.showReminder(testing: true)
             }
         )
+        coordinator.configureMottos(
+            store: desktopMottoStore,
+            onAddItem: { [weak self] style in
+                guard let self else { return }
+                let bounds = self.mottoOverlayController?.activeScreenVisibleBounds()
+                    ?? NSScreen.main?.visibleFrame
+                    ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+                self.mottoStore?.addItem(style: style, in: bounds)
+            },
+            onCenterItem: { [weak self] id in
+                guard let self, let item = self.mottoStore?.items.first(where: { $0.id == id }) else { return }
+                let bounds = self.mottoOverlayController?.activeScreenVisibleBounds()
+                    ?? NSScreen.main?.visibleFrame
+                    ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
+                let rect = CGRect(
+                    x: bounds.midX - CGFloat(item.frame.width) / 2,
+                    y: bounds.midY - CGFloat(item.frame.height) / 2,
+                    width: CGFloat(item.frame.width),
+                    height: CGFloat(item.frame.height)
+                )
+                self.mottoStore?.updateFrame(id: id, rect: rect, visibleBounds: bounds)
+            }
+        )
 
         taskStore = store
+        mottoStore = desktopMottoStore
+        if isolatedPath == nil {
+            let overlayController = DesktopMottoOverlayController(store: desktopMottoStore)
+            overlayController.onRequestEditItem = { [weak self] id in
+                self?.mottoStore?.isEditingLayout = false
+                self?.windowCoordinator?.showMottos(selecting: id)
+            }
+            mottoOverlayController = overlayController
+        }
         do {
             cliService = try TaskCLIService(name: TaskCLI.serviceName(
                 bundleID: Bundle.main.bundleIdentifier ?? "com.qingcheng.monolist.dev")) { [weak self] data in
@@ -581,6 +618,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 queue: .main
             ) { [weak self] _ in
                 Task { @MainActor in self?.windowCoordinator?.showHome() }
+            },
+            center.addObserver(
+                forName: MenuBarBridgeProtocol.showMottos,
+                object: MenuBarBridgeProtocol.channel(parentProcessID: ProcessInfo.processInfo.processIdentifier),
+                queue: .main
+            ) { [weak self] _ in
+                Task { @MainActor in self?.windowCoordinator?.showMottos() }
             },
             center.addObserver(
                 forName: MenuBarBridgeProtocol.openSettings,
