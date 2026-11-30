@@ -115,7 +115,6 @@ with open(out_path, "wb") as f:
     f.write(b"icns" + struct.pack(">I", 8 + len(body)) + body)
 PY
 fi
-rm -rf "$ICONSET_DIR" "$GENERATED_ICON"
 ICON_PLIST=$'    <key>CFBundleIconFile</key>\n    <string>AppIcon.icns</string>'
 
 cat > "$CONTENTS_DIR/Info.plist" <<PLIST
