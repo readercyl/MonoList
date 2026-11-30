@@ -21,12 +21,6 @@ struct DesktopMottoManagementView: View {
     let onMoveItem: (UUID, DesktopMottoPositionPreset) -> Void
     let onBack: () -> Void
 
-    private static let positionRows: [[DesktopMottoPositionPreset]] = [
-        [.topLeft, .topCenter, .topRight],
-        [.middleLeft, .center, .middleRight],
-        [.bottomLeft, .bottomCenter, .bottomRight],
-    ]
-
     var body: some View {
         VStack(spacing: 0) {
             headerBar
@@ -277,33 +271,25 @@ struct DesktopMottoManagementView: View {
                 }
             }
 
-            VStack(alignment: .leading, spacing: 6) {
-                Text("快捷位置")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.secondary)
-
-                VStack(spacing: 5) {
-                    ForEach(Array(Self.positionRows.enumerated()), id: \.offset) { _, row in
-                        HStack(spacing: 5) {
-                            ForEach(row) { preset in
-                                Button {
-                                    onMoveItem(item.id, preset)
-                                } label: {
-                                    Text(preset.shortTitle)
-                                        .font(.system(size: 12, weight: .medium))
-                                        .foregroundStyle(.primary)
-                                        .frame(maxWidth: .infinity)
-                                        .frame(height: 25)
-                                        .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 5))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 5)
-                                                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
-                                        )
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                            }
+            compactRow(label: "位置") {
+                HStack(spacing: 4) {
+                    ForEach(DesktopMottoPositionPreset.allCases) { preset in
+                        Button {
+                            onMoveItem(item.id, preset)
+                        } label: {
+                            Text(preset.shortTitle)
+                                .font(.system(size: 12, weight: .regular))
+                                .foregroundStyle(.primary)
+                                .padding(.horizontal, 9)
+                                .frame(height: 24)
+                                .background(Color.white, in: RoundedRectangle(cornerRadius: 5))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 5)
+                                        .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                                )
+                                .contentShape(Rectangle())
                         }
+                        .buttonStyle(.plain)
                     }
                 }
             }

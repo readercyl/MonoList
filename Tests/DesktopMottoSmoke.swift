@@ -45,22 +45,17 @@ enum DesktopMottoSmoke {
         expect(DesktopMottoTextSize.extraLarge.pointSize == 64, "特大字号应为 64pt")
 
         // 固定预设位置校验
-        store1.moveItem(id: item.id, to: .topLeft, in: screen)
-        let topLeft = store1.items[0].frame
-        expect(abs(topLeft.x - 44) < 1, "左上预设 X 坐标应贴左安全边距")
-        expect(abs(topLeft.y + topLeft.height - (900 - 44)) < 1, "左上预设顶边应贴上安全边距")
-
         store1.moveItem(id: item.id, to: .topCenter, in: screen)
         let topCenter = store1.items[0].frame
         expect(abs(topCenter.x - (720 - topCenter.width / 2)) < 1, "上部居中 X 应水平居中")
         expect(abs(topCenter.y + topCenter.height - (900 - 44)) < 1, "上部居中顶边应贴上安全边距")
 
-        store1.moveItem(id: item.id, to: .bottomRight, in: screen)
-        let bottomRight = store1.items[0].frame
-        expect(abs(bottomRight.x + bottomRight.width - (1440 - 44)) < 1, "右下预设右边应贴右安全边距")
-        expect(abs(bottomRight.y - 44) < 1, "右下预设底边应贴下安全边距")
+        store1.moveItem(id: item.id, to: .topRight, in: screen)
+        let topRight = store1.items[0].frame
+        expect(abs(topRight.x + topRight.width - (1440 - 44)) < 1, "右上预设右边应贴右安全边距")
+        expect(abs(topRight.y + topRight.height - (900 - 44)) < 1, "右上预设顶边应贴上安全边距")
 
-        // 覆盖全部 9 个位置均处于屏内
+        // 覆盖全部预设位置均处于屏内
         for preset in DesktopMottoPositionPreset.allCases {
             let f = preset.frame(width: 420, height: 124, in: screen)
             expect(f.x >= 12 && f.x + f.width <= 1440 - 12 + 0.01, "预设 \(preset.rawValue) 水平应在屏内")

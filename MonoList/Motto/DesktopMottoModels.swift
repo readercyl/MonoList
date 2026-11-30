@@ -72,29 +72,17 @@ enum DesktopMottoAlignment: String, Codable, CaseIterable, Identifiable {
 }
 
 enum DesktopMottoPositionPreset: String, Codable, CaseIterable, Identifiable {
-    case topLeft
     case topCenter
-    case topRight
-    case middleLeft
     case center
-    case middleRight
-    case bottomLeft
-    case bottomCenter
-    case bottomRight
+    case topRight
 
     var id: String { rawValue }
 
     var shortTitle: String {
         switch self {
-        case .topLeft: return "左上"
         case .topCenter: return "上部居中"
+        case .center: return "居中"
         case .topRight: return "右上"
-        case .middleLeft: return "左侧"
-        case .center: return "桌面居中"
-        case .middleRight: return "右侧"
-        case .bottomLeft: return "左下"
-        case .bottomCenter: return "下部居中"
-        case .bottomRight: return "右下"
         }
     }
 
@@ -111,22 +99,18 @@ enum DesktopMottoPositionPreset: String, Codable, CaseIterable, Identifiable {
 
         let x: Double
         switch self {
-        case .topLeft, .middleLeft, .bottomLeft:
-            x = Double(bounds.minX) + horizontalMargin
-        case .topCenter, .center, .bottomCenter:
+        case .topCenter, .center:
             x = Double(bounds.midX) - width / 2
-        case .topRight, .middleRight, .bottomRight:
+        case .topRight:
             x = Double(bounds.maxX) - horizontalMargin - width
         }
 
         let y: Double
         switch self {
-        case .topLeft, .topCenter, .topRight:
+        case .topCenter, .topRight:
             y = Double(bounds.maxY) - verticalMargin - height
-        case .middleLeft, .center, .middleRight:
+        case .center:
             y = Double(bounds.midY) - height / 2
-        case .bottomLeft, .bottomCenter, .bottomRight:
-            y = Double(bounds.minY) + verticalMargin
         }
 
         return DesktopMottoFrame(x: x, y: y, width: width, height: height).clamped(to: bounds)
