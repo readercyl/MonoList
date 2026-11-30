@@ -39,7 +39,8 @@ enum DesktopMottoSmoke {
         expect(abs(CGFloat(item.frame.y) - expectedCenterY) < 1, "新增卡片垂直应默认居中")
 
         // 样式命名与字号档位校验
-        expect(DesktopMottoStyle.allCases.map(\.title) == ["毛玻璃", "纯白卡", "无边框"], "三档样式命名应为毛玻璃、纯白卡、无边框")
+        expect(DesktopMottoStyle.allCases.map(\.title) == ["磨砂", "纯白", "透明"], "三档样式命名应为磨砂、纯白、透明")
+        expect(DesktopMottoPositionPreset.allCases.map(\.shortTitle) == ["顶部居中", "居中", "右上"], "三档位置命名应为顶部居中、居中、右上")
         expect(DesktopMottoTextSize.small.pointSize == 24, "小字号应为 24pt")
         expect(DesktopMottoTextSize.medium.pointSize == 34, "中字号应为 34pt")
         expect(DesktopMottoTextSize.large.pointSize == 48, "大字号应为 48pt")
@@ -48,8 +49,8 @@ enum DesktopMottoSmoke {
         // 固定预设位置校验
         store1.moveItem(id: item.id, to: .topCenter, in: screen)
         let topCenter = store1.items[0].frame
-        expect(abs(topCenter.x - (720 - topCenter.width / 2)) < 1, "上部居中 X 应水平居中")
-        expect(abs(topCenter.y + topCenter.height - (900 - 44)) < 1, "上部居中顶边应贴上安全边距")
+        expect(abs(topCenter.x - (720 - topCenter.width / 2)) < 1, "顶部居中 X 应水平居中")
+        expect(abs(topCenter.y + topCenter.height - (900 - 44)) < 1, "顶部居中顶边应贴上安全边距")
 
         store1.moveItem(id: item.id, to: .topRight, in: screen)
         let topRight = store1.items[0].frame

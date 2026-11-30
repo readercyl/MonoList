@@ -11,11 +11,11 @@ enum DesktopMottoStyle: String, Codable, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .card:
-            return "毛玻璃"
+            return "磨砂"
         case .whiteCard:
-            return "纯白卡"
+            return "纯白"
         case .plainText:
-            return "无边框"
+            return "透明"
         }
     }
 
@@ -87,7 +87,7 @@ enum DesktopMottoPositionPreset: String, Codable, CaseIterable, Identifiable {
 
     var shortTitle: String {
         switch self {
-        case .topCenter: return "上部居中"
+        case .topCenter: return "顶部居中"
         case .center: return "居中"
         case .topRight: return "右上"
         }
@@ -185,7 +185,7 @@ struct DesktopMottoItem: Codable, Equatable, Identifiable {
 
     var displayText: String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "双击输入桌面短句" : trimmed
+        return trimmed.isEmpty ? "双击编辑" : trimmed
     }
 
     var summaryText: String {

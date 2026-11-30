@@ -71,7 +71,7 @@ struct WindowCoordinatorSmoke {
                 lightReminderTaskCount: 0,
                 nextReminderDate: nil,
                 relativeTo: Date()
-            ) == "暂无待办"
+            ) == "暂无任务"
         )
         precondition(
             SettingsView.nextReminderStatusText(

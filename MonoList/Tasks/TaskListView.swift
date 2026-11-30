@@ -219,7 +219,7 @@ struct TaskListView: View {
                 PanelHeaderIconLabel(systemName: "plus")
             }
             .buttonStyle(PanelHeaderIconButtonStyle())
-            .help("新增待办")
+            .help("新增任务")
 
             Menu {
                 Button("清空未完成任务") { clearAction = .pending }
@@ -246,7 +246,7 @@ struct TaskListView: View {
                 PanelHeaderIconLabel(systemName: "house")
             }
             .buttonStyle(PanelHeaderIconButtonStyle())
-            .help("打开主页")
+            .help("显示主窗口")
 
         }
         .padding(.leading, 13)
@@ -301,7 +301,7 @@ struct TaskListView: View {
             }.padding(.horizontal, 10)
             let roots = store.topLevelPendingTasks(in: group)
             if roots.isEmpty && !(draftState.isPresented && draftState.parentID == nil && draftState.group == group) {
-                Text("还没有任务").font(.system(size: 12)).foregroundStyle(.secondary)
+                Text("暂无任务").font(.system(size: 12)).foregroundStyle(.secondary)
                     .padding(.horizontal, 10).padding(.vertical, 6)
                     .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
                     .contentShape(Rectangle())
@@ -496,7 +496,7 @@ struct TaskListView: View {
                     .foregroundStyle(.tertiary)
                 Spacer()
                 if !olderCompletedGroups.isEmpty {
-                    Button(showsOlderCompleted ? "隐藏" : "显示") {
+                    Button(showsOlderCompleted ? "隐藏较早" : "显示较早") {
                         commitDraft()
                         withAnimation(layoutAnimation) {
                             showsOlderCompleted.toggle()
@@ -505,7 +505,7 @@ struct TaskListView: View {
                     .buttonStyle(.plain)
                     .font(.system(size: 11, weight: .medium))
                     .padding(.horizontal, 10)
-                    .frame(width: 48, height: 24)
+                    .frame(height: 24)
                     .background(Color.primary.opacity(0.055), in: Capsule())
                 }
             }
@@ -513,7 +513,7 @@ struct TaskListView: View {
             .frame(height: 31)
 
             if todayCompletedRoots.isEmpty && olderCompletedGroups.isEmpty {
-                Text("完成的任务会显示在这里")
+                Text("暂无已完成任务")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 10)

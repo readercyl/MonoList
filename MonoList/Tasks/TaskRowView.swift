@@ -449,14 +449,14 @@ struct TaskCompletionButton: View {
         }
         .buttonStyle(TaskIconButtonStyle())
         .disabled(isCompleting)
-        .help(isCompleting ? "已完成" : "标记为完成")
-        .accessibilityLabel(isCompleting ? "已完成" : "标记为完成")
+        .help(isCompleting ? "已完成" : "完成")
+        .accessibilityLabel(isCompleting ? "已完成" : "完成")
     }
 }
 
 private enum TaskReminderEditMode: String, CaseIterable, Identifiable {
     case countdown = "倒计时"
-    case date = "日期"
+    case date = "单次"
     case daily = "每天"
 
     var id: String { rawValue }
@@ -509,7 +509,7 @@ private struct TaskReminderEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("提醒我")
+            Text("定时提醒")
                 .font(.system(size: 13, weight: .semibold))
 
             Picker("", selection: $mode) {

@@ -7,10 +7,24 @@ TEST_EXECUTABLE="$BUILD_DIR/WindowCoordinatorSmoke"
 
 mkdir -p "$BUILD_DIR"
 
+MODULE_CACHE="/tmp/monolist-module-cache"
+mkdir -p "$MODULE_CACHE"
+SDK_ARGS=()
+if [[ -n "${MONOLIST_SDK:-}" ]]; then
+  SDK_ARGS=(-sdk "$MONOLIST_SDK")
+elif [[ -d "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk" ]]; then
+  SDK_ARGS=(-sdk "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk")
+fi
+
 swiftc \
   -parse-as-library \
+  -module-cache-path "$MODULE_CACHE" \
+  "${SDK_ARGS[@]}" \
   "$ROOT_DIR/MonoList/App/TaskCLI.swift" \
   "$ROOT_DIR/MonoList/App/WindowCoordinator.swift" \
+  "$ROOT_DIR/MonoList/Motto/DesktopMottoModels.swift" \
+  "$ROOT_DIR/MonoList/Motto/DesktopMottoStore.swift" \
+  "$ROOT_DIR/MonoList/Motto/DesktopMottoManagementView.swift" \
   "$ROOT_DIR/MonoList/Tasks/TaskItem.swift" \
   "$ROOT_DIR/MonoList/Tasks/TaskStore.swift" \
   "$ROOT_DIR/MonoList/Tasks/TaskDropCoordinator.swift" \

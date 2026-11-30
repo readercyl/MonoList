@@ -39,7 +39,7 @@ struct CLICommandsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("CLI 命令与示例").font(.headline)
+                Text("命令与示例").font(.headline)
                 Spacer()
                 Button("关闭", action: onClose)
                     .keyboardShortcut(.cancelAction)
@@ -95,7 +95,7 @@ struct SettingsView: View {
     @Binding var showsCLICommands: Bool
     @State private var copiedCLIInstructions = false
     @State private var checkingCLI = false
-    @State private var cliStatus = "尚未检测"
+    @State private var cliStatus = "未检测"
 
 
     var body: some View {
@@ -107,7 +107,7 @@ struct SettingsView: View {
             SettingsCard(title: "启动", systemImage: "power") {
                 startupSettings
             }
-            SettingsCard(title: "AI 智能体接入", systemImage: "terminal") {
+            SettingsCard(title: "AI 接入", systemImage: "terminal") {
                 agentConnectionSettings
             }
         }
@@ -190,13 +190,13 @@ struct SettingsView: View {
             .buttonStyle(.plain)
             .frame(width: 64, height: 40)
             .contentShape(Rectangle())
-            .help("返回待办")
+            .help("返回任务")
         }
     }
 
     private var reminderSettings: some View {
         VStack(spacing: SettingsStyle.rowSpacing) {
-            settingsRow("启用轻提醒") {
+            settingsRow("轻提醒") {
                 Toggle(
                     "",
                     isOn: binding(
@@ -207,7 +207,7 @@ struct SettingsView: View {
                 .labelsHidden()
                 .toggleStyle(SettingsSwitchStyle())
             }
-            settingsRow("提醒声音") {
+            settingsRow("提示音") {
                 Toggle(
                     "",
                     isOn: binding(
@@ -219,7 +219,7 @@ struct SettingsView: View {
                 .toggleStyle(SettingsSwitchStyle())
                 .disabled(!settings.reminderEnabled)
             }
-            settingsRow("声音类型") {
+            settingsRow("提示音效") {
                 SettingsPopupButton(
                     items: Self.systemSoundNames,
                     selectedTitle: settings.reminderSoundName
@@ -336,15 +336,15 @@ struct SettingsView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             settingsRow("接入说明") {
-                Button(copiedCLIInstructions ? "已复制" : "复制给智能体") { copyCLIInstructions() }
+                Button(copiedCLIInstructions ? "已复制" : "复制说明") { copyCLIInstructions() }
                     .buttonStyle(FixedQuietButtonStyle(width: Self.agentButtonWidth))
             }
-            settingsRow("命令与示例") {
-                Button("查看说明") { showsCLICommands = true }
+            settingsRow("命令参考") {
+                Button("查看命令") { showsCLICommands = true }
                     .buttonStyle(FixedQuietButtonStyle(width: Self.agentButtonWidth))
             }
-            settingsRow("接口状态") {
-                Button(checkingCLI ? "检测中…" : "检测接口") { checkCLIConnection() }
+            settingsRow("连接状态") {
+                Button(checkingCLI ? "检测中…" : "检测连接") { checkCLIConnection() }
                     .buttonStyle(FixedQuietButtonStyle(width: Self.agentButtonWidth))
                     .disabled(checkingCLI)
             }
@@ -553,8 +553,8 @@ struct SettingsView: View {
         calendar: Calendar = .current
     ) -> String {
         guard enabled else { return "未启用" }
-        guard lightReminderTaskCount > 0 else { return "暂无待办" }
-        guard let nextReminderDate else { return "等待调度" }
+        guard lightReminderTaskCount > 0 else { return "暂无任务" }
+        guard let nextReminderDate else { return "等待中" }
         return nextReminderTitle(
             for: nextReminderDate,
             relativeTo: referenceDate,

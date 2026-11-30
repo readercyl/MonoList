@@ -65,9 +65,9 @@ if ! grep -q 'visibleCompletedTasks' "$TASK_LIST" ||
   exit 1
 fi
 
-if ! grep -q '声音类型' "$SETTINGS" ||
+if ! grep -q '提示音效' "$SETTINGS" ||
    [[ "$(grep -c 'reminderSoundEnabled' "$SETTINGS")" -lt 2 ]]; then
-  echo "提醒开关和声音开关必须拆分，声音类型单独选择。" >&2
+  echo "提醒开关和声音开关必须拆分，提示音效单独选择。" >&2
   exit 1
 fi
 

@@ -8,7 +8,7 @@ private struct DesktopMottoEditingBannerView: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Text("拖动移动 · 拖右下角调大小 · 双击编辑")
+            Text("拖动移位 · 拖角调大小 · 双击编辑")
                 .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(.primary)
 
@@ -181,7 +181,7 @@ final class DesktopMottoOverlayController: NSObject {
         let menu = NSMenu()
 
         let editItem = NSMenuItem(
-            title: "编辑此短句…",
+            title: "编辑…",
             action: #selector(contextEditItem(_:)),
             keyEquivalent: ""
         )
@@ -189,7 +189,7 @@ final class DesktopMottoOverlayController: NSObject {
         editItem.representedObject = itemID
         menu.addItem(editItem)
 
-        let styleParent = NSMenuItem(title: "切换样式", action: nil, keyEquivalent: "")
+        let styleParent = NSMenuItem(title: "样式", action: nil, keyEquivalent: "")
         let styleMenu = NSMenu()
         for style in DesktopMottoStyle.allCases {
             let styleItem = NSMenuItem(
@@ -205,7 +205,7 @@ final class DesktopMottoOverlayController: NSObject {
         styleParent.submenu = styleMenu
         menu.addItem(styleParent)
 
-        let positionParent = NSMenuItem(title: "移到桌面位置", action: nil, keyEquivalent: "")
+        let positionParent = NSMenuItem(title: "位置", action: nil, keyEquivalent: "")
         let positionMenu = NSMenu()
         for preset in DesktopMottoPositionPreset.allCases {
             let presetItem = NSMenuItem(
@@ -223,7 +223,7 @@ final class DesktopMottoOverlayController: NSObject {
         menu.addItem(.separator())
 
         let lockItem = NSMenuItem(
-            title: "锁定位置（点击穿透）",
+            title: "锁定位置",
             action: #selector(contextToggleLock),
             keyEquivalent: ""
         )
@@ -232,7 +232,7 @@ final class DesktopMottoOverlayController: NSObject {
         menu.addItem(lockItem)
 
         let hideItem = NSMenuItem(
-            title: "隐藏此短句",
+            title: "隐藏",
             action: #selector(contextHideItem(_:)),
             keyEquivalent: ""
         )

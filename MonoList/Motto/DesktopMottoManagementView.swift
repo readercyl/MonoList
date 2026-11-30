@@ -81,9 +81,9 @@ struct DesktopMottoManagementView: View {
     }
 
     private var controlSection: some View {
-        MottoSectionCard(title: "桌面显示", systemImage: "rectangle.on.rectangle") {
+        MottoSectionCard(title: "显示", systemImage: "rectangle.on.rectangle") {
             VStack(spacing: 8) {
-                mottoRow(label: "在桌面显示短句") {
+                mottoRow(label: "启用桌面短句") {
                     Toggle(
                         "",
                         isOn: Binding(
@@ -97,7 +97,7 @@ struct DesktopMottoManagementView: View {
                     .toggleStyle(MottoSwitchStyle())
                 }
 
-                mottoRow(label: "锁定位置（点击穿透）") {
+                mottoRow(label: "锁定位置") {
                     Toggle(
                         "",
                         isOn: Binding(
@@ -111,7 +111,7 @@ struct DesktopMottoManagementView: View {
                     .toggleStyle(MottoSwitchStyle())
                 }
 
-                mottoRow(label: "在所有桌面空间显示") {
+                mottoRow(label: "在所有桌面显示") {
                     Toggle(
                         "",
                         isOn: Binding(
@@ -126,8 +126,8 @@ struct DesktopMottoManagementView: View {
                 }
 
                 if !store.items.isEmpty {
-                    mottoRow(label: "集中排版") {
-                        Button(store.isEditingLayout ? "完成调整" : "调整桌面位置") {
+                    mottoRow(label: "桌面布局") {
+                        Button(store.isEditingLayout ? "完成调整" : "调整位置") {
                             if !store.preferences.isEnabled && !store.isEditingLayout {
                                 store.updatePreferences { $0.isEnabled = true }
                             }
@@ -141,10 +141,10 @@ struct DesktopMottoManagementView: View {
     }
 
     private var itemsSection: some View {
-        MottoSectionCard(title: "短句卡片", systemImage: "quote.opening") {
+        MottoSectionCard(title: "短句", systemImage: "quote.opening") {
             if store.items.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("在桌面壁纸层放一句话或几个关键词，新增后默认显示在桌面居中。")
+                    Text("在桌面放一句话或几个词，随时提醒自己。")
                         .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -226,7 +226,7 @@ struct DesktopMottoManagementView: View {
     private func itemEditor(for item: DesktopMottoItem) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             TextField(
-                "输入想时刻提醒自己的一句话或关键词",
+                "输入一句话或几个词",
                 text: textBinding(for: item),
                 axis: .vertical
             )

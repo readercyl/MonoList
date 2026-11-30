@@ -53,7 +53,7 @@ struct ReminderView: View {
             }
             .buttonStyle(.plain)
 
-            Text("悬停可暂停")
+            Text("悬停暂停")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
