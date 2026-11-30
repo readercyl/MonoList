@@ -58,7 +58,7 @@ struct DesktopMottoManagementView: View {
 
             Spacer()
 
-            Text("桌面提词")
+            Text("桌面短句")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(.primary)
 
@@ -74,7 +74,7 @@ struct DesktopMottoManagementView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("新增桌面提词卡片")
+            .help("新增桌面短句")
         }
         .padding(.horizontal, 14)
         .frame(height: 52)
@@ -83,7 +83,7 @@ struct DesktopMottoManagementView: View {
     private var controlSection: some View {
         MottoSectionCard(title: "桌面显示", systemImage: "rectangle.on.rectangle") {
             VStack(spacing: 8) {
-                mottoRow(label: "在桌面显示提词") {
+                mottoRow(label: "在桌面显示短句") {
                     Toggle(
                         "",
                         isOn: Binding(
@@ -141,7 +141,7 @@ struct DesktopMottoManagementView: View {
     }
 
     private var itemsSection: some View {
-        MottoSectionCard(title: "提词卡片", systemImage: "quote.opening") {
+        MottoSectionCard(title: "短句卡片", systemImage: "quote.opening") {
             if store.items.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("在桌面壁纸层放一句话或几个关键词，新增后默认显示在桌面居中。")
@@ -149,7 +149,7 @@ struct DesktopMottoManagementView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    Button("新增卡片") {
+                    Button("新增短句") {
                         onAddItem(.card)
                     }
                     .buttonStyle(MottoQuietButtonStyle())
@@ -207,7 +207,7 @@ struct DesktopMottoManagementView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help(item.isVisible ? "隐藏此提词" : "显示此提词")
+                .help(item.isVisible ? "隐藏此短句" : "显示此短句")
             }
 
             if isExpanded {
@@ -241,7 +241,7 @@ struct DesktopMottoManagementView: View {
                     .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
             )
 
-            compactRow(label: "形态") {
+            compactRow(label: "样式") {
                 segmentedChoices(
                     DesktopMottoStyle.allCases,
                     selected: item.style,

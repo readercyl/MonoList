@@ -13,9 +13,9 @@ enum DesktopMottoStyle: String, Codable, CaseIterable, Identifiable {
         case .card:
             return "毛玻璃"
         case .whiteCard:
-            return "白底黑字"
+            return "纯白卡"
         case .plainText:
-            return "纯文字"
+            return "无边框"
         }
     }
 
@@ -185,7 +185,7 @@ struct DesktopMottoItem: Codable, Equatable, Identifiable {
 
     var displayText: String {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? "双击输入提醒词" : trimmed
+        return trimmed.isEmpty ? "双击输入桌面短句" : trimmed
     }
 
     var summaryText: String {

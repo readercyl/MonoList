@@ -272,7 +272,7 @@ struct HomeView: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(HomeHeaderIconButtonStyle())
-                .help("桌面提词")
+                .help("桌面短句")
             }
 
             Menu {

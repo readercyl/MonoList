@@ -181,7 +181,7 @@ final class DesktopMottoOverlayController: NSObject {
         let menu = NSMenu()
 
         let editItem = NSMenuItem(
-            title: "编辑此提词…",
+            title: "编辑此短句…",
             action: #selector(contextEditItem(_:)),
             keyEquivalent: ""
         )
@@ -189,7 +189,7 @@ final class DesktopMottoOverlayController: NSObject {
         editItem.representedObject = itemID
         menu.addItem(editItem)
 
-        let styleParent = NSMenuItem(title: "切换形态", action: nil, keyEquivalent: "")
+        let styleParent = NSMenuItem(title: "切换样式", action: nil, keyEquivalent: "")
         let styleMenu = NSMenu()
         for style in DesktopMottoStyle.allCases {
             let styleItem = NSMenuItem(
@@ -232,7 +232,7 @@ final class DesktopMottoOverlayController: NSObject {
         menu.addItem(lockItem)
 
         let hideItem = NSMenuItem(
-            title: "隐藏此提词",
+            title: "隐藏此短句",
             action: #selector(contextHideItem(_:)),
             keyEquivalent: ""
         )

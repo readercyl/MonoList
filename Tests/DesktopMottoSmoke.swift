@@ -38,7 +38,8 @@ enum DesktopMottoSmoke {
         expect(abs(CGFloat(item.frame.x) - expectedCenterX) < 1, "新增卡片水平应默认居中")
         expect(abs(CGFloat(item.frame.y) - expectedCenterY) < 1, "新增卡片垂直应默认居中")
 
-        // 字号档位校验
+        // 样式命名与字号档位校验
+        expect(DesktopMottoStyle.allCases.map(\.title) == ["毛玻璃", "纯白卡", "无边框"], "三档样式命名应为毛玻璃、纯白卡、无边框")
         expect(DesktopMottoTextSize.small.pointSize == 24, "小字号应为 24pt")
         expect(DesktopMottoTextSize.medium.pointSize == 34, "中字号应为 34pt")
         expect(DesktopMottoTextSize.large.pointSize == 48, "大字号应为 48pt")

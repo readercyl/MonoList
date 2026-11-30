@@ -77,7 +77,7 @@ final class MenuBarHelperDelegate: NSObject, NSApplicationDelegate {
                 keyEquivalent: ""
             )
             menu.addItem(
-                withTitle: "桌面提词",
+                withTitle: "桌面短句",
                 action: #selector(showMottos),
                 keyEquivalent: ""
             )
