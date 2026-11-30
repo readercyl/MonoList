@@ -70,17 +70,8 @@ struct DesktopMottoManagementView: View {
 
             Spacer()
 
-            Menu {
-                Button {
-                    onAddItem(.plainText)
-                } label: {
-                    Label("新增纯文字", systemImage: "textformat")
-                }
-                Button {
-                    onAddItem(.card)
-                } label: {
-                    Label("新增毛玻璃卡片", systemImage: "rectangle.roundedtop")
-                }
+            Button {
+                onAddItem(.card)
             } label: {
                 Image(systemName: "plus")
                     .font(.system(size: 15))
@@ -88,9 +79,8 @@ struct DesktopMottoManagementView: View {
                     .frame(width: 30, height: 30)
                     .contentShape(Rectangle())
             }
-            .menuStyle(.borderlessButton)
-            .menuIndicator(.hidden)
-            .help("新增桌面提词")
+            .buttonStyle(.plain)
+            .help("新增桌面提词卡片")
         }
         .padding(.horizontal, 14)
         .frame(height: 52)
@@ -165,17 +155,10 @@ struct DesktopMottoManagementView: View {
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
 
-                    HStack(spacing: 8) {
-                        Button("新增纯文字") {
-                            onAddItem(.plainText)
-                        }
-                        .buttonStyle(MottoQuietButtonStyle())
-
-                        Button("新增卡片") {
-                            onAddItem(.card)
-                        }
-                        .buttonStyle(MottoQuietButtonStyle())
+                    Button("新增卡片") {
+                        onAddItem(.card)
                     }
+                    .buttonStyle(MottoQuietButtonStyle())
                 }
             } else {
                 VStack(spacing: 10) {
