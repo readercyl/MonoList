@@ -26,13 +26,22 @@ private struct DesktopMottoEditingBannerView: View {
     }
 }
 
+private final class ContextPositionPayload: NSObject {
+    let itemID: UUID
+    let preset: DesktopMottoPositionPreset
+
+    init(itemID: UUID, preset: DesktopMottoPositionPreset) {
+        self.itemID = itemID
+        self.preset = preset
+    }
+}
+
 @MainActor
 final class DesktopMottoOverlayController: NSObject {
     private let store: DesktopMottoStore
     private var windows: [UUID: DesktopMottoOverlayWindow] = [:]
     private var editingBannerPanel: NSPanel?
     private var cancellables = Set<AnyCancellable>()
-    private var rotationTimer: Timer?
     private var screenObserver: NSObjectProtocol?
 
     var onRequestEditItem: ((UUID) -> Void)?
@@ -41,13 +50,11 @@ final class DesktopMottoOverlayController: NSObject {
         self.store = store
         super.init()
         bindStore()
-        startRotationTimer()
         observeScreenChanges()
         syncWindows()
     }
 
     deinit {
-        rotationTimer?.invalidate()
         if let screenObserver {
             NotificationCenter.default.removeObserver(screenObserver)
         }
@@ -84,14 +91,6 @@ final class DesktopMottoOverlayController: NSObject {
                 self?.syncEditingBanner(visible: editing)
             }
             .store(in: &cancellables)
-    }
-
-    private func startRotationTimer() {
-        rotationTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                self?.store.tickRotations(now: Date())
-            }
-        }
     }
 
     private func observeScreenChanges() {
@@ -180,17 +179,6 @@ final class DesktopMottoOverlayController: NSObject {
         editItem.representedObject = itemID
         menu.addItem(editItem)
 
-        if item.nonEmptyPhrases.count > 1 {
-            let nextItem = NSMenuItem(
-                title: "切到下一句",
-                action: #selector(contextNextPhrase(_:)),
-                keyEquivalent: ""
-            )
-            nextItem.target = self
-            nextItem.representedObject = itemID
-            menu.addItem(nextItem)
-        }
-
         let switchTitle = item.style == .card ? "切换为纯文字" : "切换为卡片"
         let switchItem = NSMenuItem(
             title: switchTitle,
@@ -200,6 +188,21 @@ final class DesktopMottoOverlayController: NSObject {
         switchItem.target = self
         switchItem.representedObject = itemID
         menu.addItem(switchItem)
+
+        let positionParent = NSMenuItem(title: "移到桌面位置", action: nil, keyEquivalent: "")
+        let positionMenu = NSMenu()
+        for preset in DesktopMottoPositionPreset.allCases {
+            let presetItem = NSMenuItem(
+                title: preset.shortTitle,
+                action: #selector(contextMoveToPreset(_:)),
+                keyEquivalent: ""
+            )
+            presetItem.target = self
+            presetItem.representedObject = ContextPositionPayload(itemID: itemID, preset: preset)
+            positionMenu.addItem(presetItem)
+        }
+        positionParent.submenu = positionMenu
+        menu.addItem(positionParent)
 
         menu.addItem(.separator())
 
@@ -229,16 +232,18 @@ final class DesktopMottoOverlayController: NSObject {
         onRequestEditItem?(id)
     }
 
-    @objc private func contextNextPhrase(_ sender: NSMenuItem) {
-        guard let id = sender.representedObject as? UUID else { return }
-        store.advancePhrase(id: id)
-    }
-
     @objc private func contextToggleStyle(_ sender: NSMenuItem) {
         guard let id = sender.representedObject as? UUID else { return }
         store.mutateItem(id: id) { item in
             item.style = item.style == .card ? .plainText : .card
         }
+    }
+
+    @objc private func contextMoveToPreset(_ sender: NSMenuItem) {
+        guard let payload = sender.representedObject as? ContextPositionPayload else { return }
+        let currentRect = store.items.first(where: { $0.id == payload.itemID })?.frame.cgRect
+        let bounds = activeScreenVisibleBounds(for: currentRect)
+        store.moveItem(id: payload.itemID, to: payload.preset, in: bounds)
     }
 
     @objc private func contextToggleLock() {

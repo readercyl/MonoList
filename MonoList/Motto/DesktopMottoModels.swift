@@ -21,6 +21,7 @@ enum DesktopMottoTextSize: String, Codable, CaseIterable, Identifiable {
     case small
     case medium
     case large
+    case extraLarge
 
     var id: String { rawValue }
 
@@ -32,17 +33,21 @@ enum DesktopMottoTextSize: String, Codable, CaseIterable, Identifiable {
             return "中"
         case .large:
             return "大"
+        case .extraLarge:
+            return "特大"
         }
     }
 
     var pointSize: CGFloat {
         switch self {
         case .small:
-            return 18
-        case .medium:
             return 24
-        case .large:
+        case .medium:
             return 34
+        case .large:
+            return 48
+        case .extraLarge:
+            return 64
         }
     }
 }
@@ -66,44 +71,65 @@ enum DesktopMottoAlignment: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-enum DesktopMottoRotationMode: String, Codable, CaseIterable, Identifiable {
-    case off
-    case sequential
-    case random
+enum DesktopMottoPositionPreset: String, Codable, CaseIterable, Identifiable {
+    case topLeft
+    case topCenter
+    case topRight
+    case middleLeft
+    case center
+    case middleRight
+    case bottomLeft
+    case bottomCenter
+    case bottomRight
 
     var id: String { rawValue }
 
-    var title: String {
+    var shortTitle: String {
         switch self {
-        case .off:
-            return "固定"
-        case .sequential:
-            return "顺序"
-        case .random:
-            return "随机"
+        case .topLeft: return "左上"
+        case .topCenter: return "上部居中"
+        case .topRight: return "右上"
+        case .middleLeft: return "左侧"
+        case .center: return "桌面居中"
+        case .middleRight: return "右侧"
+        case .bottomLeft: return "左下"
+        case .bottomCenter: return "下部居中"
+        case .bottomRight: return "右下"
         }
     }
-}
 
-enum DesktopMottoRotationInterval: Int, Codable, CaseIterable, Identifiable {
-    case fifteenMinutes = 900
-    case thirtyMinutes = 1800
-    case oneHour = 3600
-    case oneDay = 86400
+    func frame(
+        width: Double,
+        height: Double,
+        in visibleBounds: CGRect,
+        horizontalMargin: Double = 44,
+        verticalMargin: Double = 44
+    ) -> DesktopMottoFrame {
+        let bounds = visibleBounds.width > 0 && visibleBounds.height > 0
+            ? visibleBounds
+            : CGRect(x: 0, y: 0, width: 1440, height: 900)
 
-    var id: Int { rawValue }
-
-    var title: String {
+        let x: Double
         switch self {
-        case .fifteenMinutes:
-            return "15 分钟"
-        case .thirtyMinutes:
-            return "30 分钟"
-        case .oneHour:
-            return "1 小时"
-        case .oneDay:
-            return "每天"
+        case .topLeft, .middleLeft, .bottomLeft:
+            x = Double(bounds.minX) + horizontalMargin
+        case .topCenter, .center, .bottomCenter:
+            x = Double(bounds.midX) - width / 2
+        case .topRight, .middleRight, .bottomRight:
+            x = Double(bounds.maxX) - horizontalMargin - width
         }
+
+        let y: Double
+        switch self {
+        case .topLeft, .topCenter, .topRight:
+            y = Double(bounds.maxY) - verticalMargin - height
+        case .middleLeft, .center, .middleRight:
+            y = Double(bounds.midY) - height / 2
+        case .bottomLeft, .bottomCenter, .bottomRight:
+            y = Double(bounds.minY) + verticalMargin
+        }
+
+        return DesktopMottoFrame(x: x, y: y, width: width, height: height).clamped(to: bounds)
     }
 }
 
@@ -113,10 +139,10 @@ struct DesktopMottoFrame: Codable, Equatable {
     var width: Double
     var height: Double
 
-    static let minWidth: Double = 140
-    static let minHeight: Double = 64
-    static let maxWidth: Double = 960
-    static let maxHeight: Double = 520
+    static let minWidth: Double = 160
+    static let minHeight: Double = 72
+    static let maxWidth: Double = 1280
+    static let maxHeight: Double = 640
 
     var cgRect: CGRect {
         CGRect(x: x, y: y, width: width, height: height)
@@ -159,78 +185,88 @@ struct DesktopMottoFrame: Codable, Equatable {
 
 struct DesktopMottoItem: Codable, Equatable, Identifiable {
     var id: UUID
-    var phrases: [String]
-    var currentIndex: Int
+    var text: String
     var isVisible: Bool
     var style: DesktopMottoStyle
     var textSize: DesktopMottoTextSize
     var alignment: DesktopMottoAlignment
-    var rotationMode: DesktopMottoRotationMode
-    var rotationInterval: DesktopMottoRotationInterval
-    var lastRotatedAt: Date
     var frame: DesktopMottoFrame
 
-    var nonEmptyPhrases: [String] {
-        phrases
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-    }
-
-    var activePhrase: String {
-        let valid = nonEmptyPhrases
-        guard !valid.isEmpty else {
-            return "双击输入提醒词"
-        }
-        let safeIndex = ((currentIndex % valid.count) + valid.count) % valid.count
-        return valid[safeIndex]
+    var displayText: String {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? "双击输入提醒词" : trimmed
     }
 
     var summaryText: String {
-        let firstLine = activePhrase.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? activePhrase
+        let firstLine = displayText.split(separator: "\n", maxSplits: 1).first.map(String.init) ?? displayText
         if firstLine.count > 18 {
             return String(firstLine.prefix(18)) + "…"
         }
         return firstLine
     }
 
-    var canRotate: Bool {
-        rotationMode != .off && nonEmptyPhrases.count > 1
+    init(
+        id: UUID = UUID(),
+        text: String,
+        isVisible: Bool = true,
+        style: DesktopMottoStyle,
+        textSize: DesktopMottoTextSize = .medium,
+        alignment: DesktopMottoAlignment = .center,
+        frame: DesktopMottoFrame
+    ) {
+        self.id = id
+        self.text = text
+        self.isVisible = isVisible
+        self.style = style
+        self.textSize = textSize
+        self.alignment = alignment
+        self.frame = frame
     }
 
-    mutating func normalizeIndex() {
-        let count = nonEmptyPhrases.count
-        if count <= 0 {
-            currentIndex = 0
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case text
+        case phrases
+        case isVisible
+        case style
+        case textSize
+        case alignment
+        case frame
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        if let singleText = try container.decodeIfPresent(String.self, forKey: .text) {
+            text = singleText
+        } else if let legacyPhrases = try container.decodeIfPresent([String].self, forKey: .phrases) {
+            text = legacyPhrases
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .first(where: { !$0.isEmpty }) ?? ""
         } else {
-            currentIndex = ((currentIndex % count) + count) % count
+            text = ""
         }
+        isVisible = try container.decodeIfPresent(Bool.self, forKey: .isVisible) ?? true
+        style = try container.decodeIfPresent(DesktopMottoStyle.self, forKey: .style) ?? .card
+        textSize = try container.decodeIfPresent(DesktopMottoTextSize.self, forKey: .textSize) ?? .medium
+        alignment = try container.decodeIfPresent(DesktopMottoAlignment.self, forKey: .alignment) ?? .center
+        frame = try container.decodeIfPresent(DesktopMottoFrame.self, forKey: .frame)
+            ?? DesktopMottoPositionPreset.center.frame(
+                width: 460,
+                height: 128,
+                in: CGRect(x: 0, y: 0, width: 1440, height: 900)
+            )
     }
 
-    mutating func advancePhrase(now: Date = Date(), randomIndexProvider: ((Int) -> Int)? = nil) {
-        let count = nonEmptyPhrases.count
-        guard count > 1 else {
-            currentIndex = 0
-            lastRotatedAt = now
-            return
-        }
-        let normalized = ((currentIndex % count) + count) % count
-        switch rotationMode {
-        case .off, .sequential:
-            currentIndex = (normalized + 1) % count
-        case .random:
-            var candidate = randomIndexProvider?(count) ?? Int.random(in: 0..<count)
-            candidate = ((candidate % count) + count) % count
-            if candidate == normalized {
-                candidate = (normalized + 1) % count
-            }
-            currentIndex = candidate
-        }
-        lastRotatedAt = now
-    }
-
-    func isRotationDue(at now: Date) -> Bool {
-        guard canRotate else { return false }
-        return now.timeIntervalSince(lastRotatedAt) >= Double(rotationInterval.rawValue)
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(text, forKey: .text)
+        try container.encode(isVisible, forKey: .isVisible)
+        try container.encode(style, forKey: .style)
+        try container.encode(textSize, forKey: .textSize)
+        try container.encode(alignment, forKey: .alignment)
+        try container.encode(frame, forKey: .frame)
     }
 }
 

@@ -97,18 +97,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
                 self.mottoStore?.addItem(style: style, in: bounds)
             },
-            onCenterItem: { [weak self] id in
-                guard let self, let item = self.mottoStore?.items.first(where: { $0.id == id }) else { return }
-                let bounds = self.mottoOverlayController?.activeScreenVisibleBounds()
+            onMoveItem: { [weak self] id, preset in
+                guard let self else { return }
+                let currentRect = self.mottoStore?.items.first(where: { $0.id == id })?.frame.cgRect
+                let bounds = self.mottoOverlayController?.activeScreenVisibleBounds(for: currentRect)
                     ?? NSScreen.main?.visibleFrame
                     ?? CGRect(x: 0, y: 0, width: 1440, height: 900)
-                let rect = CGRect(
-                    x: bounds.midX - CGFloat(item.frame.width) / 2,
-                    y: bounds.midY - CGFloat(item.frame.height) / 2,
-                    width: CGFloat(item.frame.width),
-                    height: CGFloat(item.frame.height)
-                )
-                self.mottoStore?.updateFrame(id: id, rect: rect, visibleBounds: bounds)
+                self.mottoStore?.moveItem(id: id, to: preset, in: bounds)
             }
         )
 

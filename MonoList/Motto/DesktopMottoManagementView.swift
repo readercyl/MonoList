@@ -18,10 +18,14 @@ private enum MottoPanelStyle {
 struct DesktopMottoManagementView: View {
     @ObservedObject var store: DesktopMottoStore
     let onAddItem: (DesktopMottoStyle) -> Void
-    let onCenterItem: (UUID) -> Void
+    let onMoveItem: (UUID, DesktopMottoPositionPreset) -> Void
     let onBack: () -> Void
 
-    @State private var draftPhrases: [UUID: String] = [:]
+    private static let positionRows: [[DesktopMottoPositionPreset]] = [
+        [.topLeft, .topCenter, .topRight],
+        [.middleLeft, .center, .middleRight],
+        [.bottomLeft, .bottomCenter, .bottomRight],
+    ]
 
     var body: some View {
         VStack(spacing: 0) {
@@ -156,7 +160,7 @@ struct DesktopMottoManagementView: View {
         MottoSectionCard(title: "提词卡片", systemImage: "quote.opening") {
             if store.items.isEmpty {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("在桌面壁纸层放一句话或几个关键词，随时提醒自己。")
+                    Text("在桌面壁纸层放一句话或几个关键词，新增后默认显示在桌面居中。")
                         .font(.system(size: 13))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -244,83 +248,21 @@ struct DesktopMottoManagementView: View {
 
     private func itemEditor(for item: DesktopMottoItem) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 6) {
-                ForEach(Array(item.phrases.enumerated()), id: \.offset) { index, _ in
-                    HStack(spacing: 6) {
-                        Button {
-                            store.mutateItem(id: item.id) { copy in
-                                copy.currentIndex = index
-                                copy.lastRotatedAt = Date()
-                            }
-                        } label: {
-                            Image(systemName: isDisplayedIndex(index, in: item) ? "largecircle.fill.circle" : "circle")
-                                .font(.system(size: 12))
-                                .foregroundStyle(isDisplayedIndex(index, in: item) ? Color.primary : .secondary)
-                        }
-                        .buttonStyle(.plain)
-                        .help("展示这一条")
-
-                        TextField(
-                            "输入提醒词",
-                            text: phraseBinding(for: item, index: index),
-                            axis: .vertical
-                        )
-                        .textFieldStyle(.plain)
-                        .font(.system(size: 13))
-                        .lineLimit(1...3)
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 5)
-                        .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 6))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 6)
-                                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
-                        )
-
-                        if item.phrases.count > 1 {
-                            Button {
-                                store.mutateItem(id: item.id) { copy in
-                                    copy.phrases.remove(at: index)
-                                    copy.normalizeIndex()
-                                }
-                            } label: {
-                                Image(systemName: "minus.circle")
-                                    .font(.system(size: 12))
-                                    .foregroundStyle(.secondary)
-                                    .frame(width: 22, height: 22)
-                            }
-                            .buttonStyle(.plain)
-                            .help("删除此句")
-                        }
-                    }
-                }
-
-                HStack(spacing: 6) {
-                    TextField(
-                        "新增一条轮播词句，按回车添加",
-                        text: draftBinding(for: item.id)
-                    )
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 12.5))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 6))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 6)
-                            .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
-                    )
-                    .onSubmit {
-                        appendDraft(for: item.id)
-                    }
-
-                    Button("添加") {
-                        appendDraft(for: item.id)
-                    }
-                    .buttonStyle(MottoQuietButtonStyle())
-                    .disabled((draftPhrases[item.id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
-            }
-
-            Divider().opacity(0.45)
+            TextField(
+                "输入想时刻提醒自己的一句话或关键词",
+                text: textBinding(for: item),
+                axis: .vertical
+            )
+            .textFieldStyle(.plain)
+            .font(.system(size: 13.5))
+            .lineLimit(1...4)
+            .padding(.horizontal, 9)
+            .padding(.vertical, 7)
+            .background(Color.primary.opacity(0.03), in: RoundedRectangle(cornerRadius: 6))
+            .overlay(
+                RoundedRectangle(cornerRadius: 6)
+                    .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+            )
 
             compactRow(label: "形态") {
                 segmentedChoices(
@@ -352,51 +294,39 @@ struct DesktopMottoManagementView: View {
                 }
             }
 
-            compactRow(label: "轮播") {
-                segmentedChoices(
-                    DesktopMottoRotationMode.allCases,
-                    selected: item.rotationMode,
-                    title: \.title
-                ) { next in
-                    store.mutateItem(id: item.id) { $0.rotationMode = next }
-                }
-            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text("快捷位置")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(.secondary)
 
-            if item.rotationMode != .off {
-                compactRow(label: "间隔") {
-                    Picker(
-                        "",
-                        selection: Binding(
-                            get: { item.rotationInterval },
-                            set: { value in
-                                store.mutateItem(id: item.id) { $0.rotationInterval = value }
+                VStack(spacing: 5) {
+                    ForEach(Array(Self.positionRows.enumerated()), id: \.offset) { _, row in
+                        HStack(spacing: 5) {
+                            ForEach(row) { preset in
+                                Button {
+                                    onMoveItem(item.id, preset)
+                                } label: {
+                                    Text(preset.shortTitle)
+                                        .font(.system(size: 12, weight: .medium))
+                                        .foregroundStyle(.primary)
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: 25)
+                                        .background(Color.primary.opacity(0.035), in: RoundedRectangle(cornerRadius: 5))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 5)
+                                                .stroke(Color.primary.opacity(0.08), lineWidth: 0.5)
+                                        )
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
                             }
-                        )
-                    ) {
-                        ForEach(DesktopMottoRotationInterval.allCases) { interval in
-                            Text(interval.title).tag(interval)
                         }
                     }
-                    .labelsHidden()
-                    .frame(width: 112)
                 }
             }
 
-            HStack(spacing: 8) {
-                if item.nonEmptyPhrases.count > 1 {
-                    Button("下一句") {
-                        store.advancePhrase(id: item.id)
-                    }
-                    .buttonStyle(MottoQuietButtonStyle())
-                }
-
-                Button("居中到桌面") {
-                    onCenterItem(item.id)
-                }
-                .buttonStyle(MottoQuietButtonStyle())
-
+            HStack {
                 Spacer()
-
                 Button("删除") {
                     store.deleteItem(id: item.id)
                 }
@@ -464,44 +394,13 @@ struct DesktopMottoManagementView: View {
         .frame(minHeight: 26)
     }
 
-    private func isDisplayedIndex(_ rawIndex: Int, in item: DesktopMottoItem) -> Bool {
-        guard rawIndex < item.phrases.count else { return false }
-        let trimmed = item.phrases[rawIndex].trimmingCharacters(in: .whitespacesAndNewlines)
-        return !trimmed.isEmpty && trimmed == item.activePhrase
-    }
-
-    private func phraseBinding(for item: DesktopMottoItem, index: Int) -> Binding<String> {
+    private func textBinding(for item: DesktopMottoItem) -> Binding<String> {
         Binding(
-            get: {
-                guard index < item.phrases.count else { return "" }
-                return item.phrases[index]
-            },
+            get: { item.text },
             set: { value in
-                store.mutateItem(id: item.id) { copy in
-                    guard index < copy.phrases.count else { return }
-                    copy.phrases[index] = value
-                }
+                store.mutateItem(id: item.id) { $0.text = value }
             }
         )
-    }
-
-    private func draftBinding(for id: UUID) -> Binding<String> {
-        Binding(
-            get: { draftPhrases[id] ?? "" },
-            set: { draftPhrases[id] = $0 }
-        )
-    }
-
-    private func appendDraft(for id: UUID) {
-        let trimmed = (draftPhrases[id] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return }
-        store.mutateItem(id: id) { copy in
-            copy.phrases.append(trimmed)
-            if copy.phrases.count == 2 && copy.rotationMode == .off {
-                copy.rotationMode = .sequential
-            }
-        }
-        draftPhrases[id] = ""
     }
 }
 

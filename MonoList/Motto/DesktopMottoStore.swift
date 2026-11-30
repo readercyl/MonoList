@@ -62,30 +62,23 @@ final class DesktopMottoStore: ObservableObject {
     func addItem(
         style: DesktopMottoStyle,
         in visibleBounds: CGRect,
-        initialPhrase: String = "专注当下"
+        initialText: String = "专注当下"
     ) -> DesktopMottoItem {
-        let bounds = visibleBounds.width > 0 && visibleBounds.height > 0
-            ? visibleBounds
-            : CGRect(x: 0, y: 0, width: 1440, height: 900)
-        let index = database.items.count
-        let offset = Double((index % 5) * 28)
-        let width: Double = style == .plainText ? 360 : 280
-        let height: Double = style == .plainText ? 104 : 96
-        let originX = Double(bounds.maxX) - width - 56 - offset
-        let originY = Double(bounds.maxY) - height - 68 - offset
-        let frame = DesktopMottoFrame(x: originX, y: originY, width: width, height: height).clamped(to: bounds)
+        let width: Double = style == .plainText ? 520 : 420
+        let height: Double = style == .plainText ? 136 : 124
+        let frame = DesktopMottoPositionPreset.center.frame(
+            width: width,
+            height: height,
+            in: visibleBounds
+        )
 
         let item = DesktopMottoItem(
             id: UUID(),
-            phrases: [initialPhrase],
-            currentIndex: 0,
+            text: initialText,
             isVisible: true,
             style: style,
-            textSize: style == .plainText ? .large : .medium,
+            textSize: .medium,
             alignment: .center,
-            rotationMode: .off,
-            rotationInterval: .thirtyMinutes,
-            lastRotatedAt: Date(),
             frame: frame
         )
 
@@ -99,11 +92,9 @@ final class DesktopMottoStore: ObservableObject {
 
     func updateItem(_ item: DesktopMottoItem) {
         guard let idx = database.items.firstIndex(where: { $0.id == item.id }) else { return }
-        var normalized = item
-        normalized.normalizeIndex()
-        guard database.items[idx] != normalized else { return }
+        guard database.items[idx] != item else { return }
         var next = database
-        next.items[idx] = normalized
+        next.items[idx] = item
         commit(next)
     }
 
@@ -111,7 +102,6 @@ final class DesktopMottoStore: ObservableObject {
         guard let idx = database.items.firstIndex(where: { $0.id == id }) else { return }
         var copy = database.items[idx]
         transform(&copy)
-        copy.normalizeIndex()
         guard database.items[idx] != copy else { return }
         var next = database
         next.items[idx] = copy
@@ -137,26 +127,14 @@ final class DesktopMottoStore: ObservableObject {
         }
     }
 
-    func advancePhrase(id: UUID, now: Date = Date(), randomIndexProvider: ((Int) -> Int)? = nil) {
+    func moveItem(id: UUID, to preset: DesktopMottoPositionPreset, in visibleBounds: CGRect) {
         mutateItem(id: id) { item in
-            item.advancePhrase(now: now, randomIndexProvider: randomIndexProvider)
+            item.frame = preset.frame(
+                width: item.frame.width,
+                height: item.frame.height,
+                in: visibleBounds
+            )
         }
-    }
-
-    @discardableResult
-    func tickRotations(now: Date = Date(), randomIndexProvider: ((Int) -> Int)? = nil) -> Bool {
-        var next = database
-        var changed = false
-        for idx in next.items.indices {
-            if next.items[idx].isRotationDue(at: now) {
-                next.items[idx].advancePhrase(now: now, randomIndexProvider: randomIndexProvider)
-                changed = true
-            }
-        }
-        if changed {
-            commit(next)
-        }
-        return changed
     }
 
     func updatePreferences(_ transform: (inout DesktopMottoPreferences) -> Void) {
@@ -192,13 +170,7 @@ final class DesktopMottoStore: ObservableObject {
         guard let data = try? Data(contentsOf: url), !data.isEmpty else {
             return nil
         }
-        guard var decoded = try? decoder.decode(DesktopMottoDatabase.self, from: data) else {
-            return nil
-        }
-        for idx in decoded.items.indices {
-            decoded.items[idx].normalizeIndex()
-        }
-        return decoded
+        return try? decoder.decode(DesktopMottoDatabase.self, from: data)
     }
 
     private static func makeEncoder() -> JSONEncoder {

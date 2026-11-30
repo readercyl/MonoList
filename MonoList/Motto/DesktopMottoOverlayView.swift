@@ -40,7 +40,7 @@ struct DesktopMottoOverlayView: View {
                 }
             }
 
-            Text(item.activePhrase)
+            Text(item.displayText)
                 .font(.system(
                     size: item.textSize.pointSize,
                     weight: item.style == .plainText ? .semibold : .medium,
@@ -49,10 +49,10 @@ struct DesktopMottoOverlayView: View {
                 .foregroundStyle(resolvedTextColor)
                 .multilineTextAlignment(resolvedMultilineAlignment)
                 .lineSpacing(max(4, item.textSize.pointSize * 0.16))
-                .minimumScaleFactor(0.5)
+                .minimumScaleFactor(0.45)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: resolvedFrameAlignment)
-                .padding(.horizontal, item.style == .card ? 20 : 10)
-                .padding(.vertical, item.style == .card ? 14 : 8)
+                .padding(.horizontal, item.style == .card ? 22 : 10)
+                .padding(.vertical, item.style == .card ? 16 : 8)
                 .shadow(
                     color: item.style == .plainText ? Color.black.opacity(0.42) : .clear,
                     radius: item.style == .plainText ? 7 : 0,
@@ -65,8 +65,6 @@ struct DesktopMottoOverlayView: View {
                     x: 0,
                     y: item.style == .plainText ? 1 : 0
                 )
-                .contentTransition(.opacity)
-                .animation(.easeInOut(duration: 0.22), value: item.activePhrase)
 
             if isEditingLayout {
                 editingChrome

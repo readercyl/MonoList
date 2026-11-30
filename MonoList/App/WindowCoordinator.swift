@@ -70,7 +70,7 @@ final class WindowCoordinator {
     private var onTestReminder: (() -> Void)?
     private var mottoStore: DesktopMottoStore?
     private var onAddMotto: ((DesktopMottoStyle) -> Void)?
-    private var onCenterMotto: ((UUID) -> Void)?
+    private var onMoveMotto: ((UUID, DesktopMottoPositionPreset) -> Void)?
     private var menuBarAnchor: NSPoint?
     private var menuBarButtonFrame: NSRect?
 
@@ -149,11 +149,11 @@ final class WindowCoordinator {
     func configureMottos(
         store: DesktopMottoStore,
         onAddItem: @escaping (DesktopMottoStyle) -> Void,
-        onCenterItem: @escaping (UUID) -> Void
+        onMoveItem: @escaping (UUID, DesktopMottoPositionPreset) -> Void
     ) {
         mottoStore = store
         onAddMotto = onAddItem
-        onCenterMotto = onCenterItem
+        onMoveMotto = onMoveItem
     }
 
     func toggleMainPanel(relativeTo button: NSStatusBarButton) {
@@ -375,7 +375,7 @@ final class WindowCoordinator {
                 updater: updater,
                 mottoStore: mottoStore,
                 onAddMotto: onAddMotto ?? { _ in },
-                onCenterMotto: onCenterMotto ?? { _ in },
+                onMoveMotto: onMoveMotto ?? { _, _ in },
                 onInstallUpdate: onInstallUpdate ?? { _ in },
                 onTestReminder: onTestReminder ?? {},
                 onWindowReady: { [weak window] in

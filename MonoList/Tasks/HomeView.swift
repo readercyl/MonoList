@@ -23,7 +23,7 @@ struct HomeView: View {
     @ObservedObject var updater: AppUpdater
     let mottoStore: DesktopMottoStore?
     let onAddMotto: (DesktopMottoStyle) -> Void
-    let onCenterMotto: (UUID) -> Void
+    let onMoveMotto: (UUID, DesktopMottoPositionPreset) -> Void
     let onInstallUpdate: (AppUpdate) -> Void
     let onTestReminder: () -> Void
     let onWindowReady: () -> Void
@@ -88,7 +88,7 @@ struct HomeView: View {
                 DesktopMottoManagementView(
                     store: mottoStore,
                     onAddItem: onAddMotto,
-                    onCenterItem: onCenterMotto,
+                    onMoveItem: onMoveMotto,
                     onBack: { presentation.section = .tasks }
                 )
             } else {

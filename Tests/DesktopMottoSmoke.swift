@@ -31,39 +31,83 @@ enum DesktopMottoSmoke {
         expect(store1.items.isEmpty, "首次不应擅自在用户桌面创建示例挂件")
         expect(store1.preferences.lockOverlays == false, "默认应为未锁定直操态")
 
-        let item = store1.addItem(style: .plainText, in: screen, initialPhrase: "少即是多")
+        // 新增默认桌面居中
+        let item = store1.addItem(style: .plainText, in: screen, initialText: "少即是多")
+        let expectedCenterX = screen.midX - CGFloat(item.frame.width) / 2
+        let expectedCenterY = screen.midY - CGFloat(item.frame.height) / 2
+        expect(abs(CGFloat(item.frame.x) - expectedCenterX) < 1, "新增卡片水平应默认居中")
+        expect(abs(CGFloat(item.frame.y) - expectedCenterY) < 1, "新增卡片垂直应默认居中")
+
+        // 字号档位校验
+        expect(DesktopMottoTextSize.small.pointSize == 24, "小字号应为 24pt")
+        expect(DesktopMottoTextSize.medium.pointSize == 34, "中字号应为 34pt")
+        expect(DesktopMottoTextSize.large.pointSize == 48, "大字号应为 48pt")
+        expect(DesktopMottoTextSize.extraLarge.pointSize == 64, "特大字号应为 64pt")
+
+        // 固定预设位置校验
+        store1.moveItem(id: item.id, to: .topLeft, in: screen)
+        let topLeft = store1.items[0].frame
+        expect(abs(topLeft.x - 44) < 1, "左上预设 X 坐标应贴左安全边距")
+        expect(abs(topLeft.y + topLeft.height - (900 - 44)) < 1, "左上预设顶边应贴上安全边距")
+
+        store1.moveItem(id: item.id, to: .topCenter, in: screen)
+        let topCenter = store1.items[0].frame
+        expect(abs(topCenter.x - (720 - topCenter.width / 2)) < 1, "上部居中 X 应水平居中")
+        expect(abs(topCenter.y + topCenter.height - (900 - 44)) < 1, "上部居中顶边应贴上安全边距")
+
+        store1.moveItem(id: item.id, to: .bottomRight, in: screen)
+        let bottomRight = store1.items[0].frame
+        expect(abs(bottomRight.x + bottomRight.width - (1440 - 44)) < 1, "右下预设右边应贴右安全边距")
+        expect(abs(bottomRight.y - 44) < 1, "右下预设底边应贴下安全边距")
+
+        // 覆盖全部 9 个位置均处于屏内
+        for preset in DesktopMottoPositionPreset.allCases {
+            let f = preset.frame(width: 420, height: 124, in: screen)
+            expect(f.x >= 12 && f.x + f.width <= 1440 - 12 + 0.01, "预设 \(preset.rawValue) 水平应在屏内")
+            expect(f.y >= 12 && f.y + f.height <= 900 - 12 + 0.01, "预设 \(preset.rawValue) 垂直应在屏内")
+        }
+
+        // 单条文本更新与持久化
         store1.mutateItem(id: item.id) { copy in
-            copy.phrases = ["少即是多", "专注当下", "保持克制"]
-            copy.rotationMode = .sequential
-            copy.rotationInterval = .fifteenMinutes
-            copy.lastRotatedAt = Date(timeIntervalSince1970: 1_700_000_000)
+            copy.text = "保持克制"
+            copy.textSize = .extraLarge
         }
         store1.updatePreferences { $0.lockOverlays = true }
 
         let store2 = DesktopMottoStore(fileURL: primaryURL, backupFileURL: backupURL)
         expect(store2.loadOutcome == .loadedPrimary, "正常重载应读取主文件")
-        expect(store2.items.count == 1, "重载后应保留提词项")
+        expect(store2.items.first?.displayText == "保持克制", "重载后单条内容应保留")
+        expect(store2.items.first?.textSize == .extraLarge, "重载后特大字号应保留")
         expect(store2.preferences.lockOverlays == true, "锁定偏好应持久化")
-
-        let rotated = store2.tickRotations(now: Date(timeIntervalSince1970: 1_700_000_901))
-        expect(rotated, "到达轮播间隔应推进下一句")
-        expect(store2.items.first?.activePhrase == "专注当下", "顺序轮播应切到第二句")
-
-        // 随机轮播避免原地重复
-        store2.mutateItem(id: item.id) { $0.rotationMode = .random }
-        store2.advancePhrase(id: item.id, now: Date(timeIntervalSince1970: 1_700_002_000)) { _ in 1 }
-        expect(store2.items.first?.activePhrase != "专注当下", "随机轮播命中当前句时应避开原地重复")
-
-        // 坐标钳制
-        let clamped = DesktopMottoFrame(x: -400, y: 2000, width: 30, height: 20).clamped(to: screen)
-        expect(clamped.width == DesktopMottoFrame.minWidth, "极小宽度应钳制到最小值")
-        expect(clamped.x >= 12 && clamped.y + clamped.height <= 900 - 12 + 0.01, "越界坐标应钳制回屏内")
 
         // 主文件损坏时从备份恢复
         try! "{ corrupt".data(using: .utf8)!.write(to: primaryURL, options: .atomic)
         let store3 = DesktopMottoStore(fileURL: primaryURL, backupFileURL: backupURL)
         expect(store3.loadOutcome == .recoveredFromBackup, "主文件损坏应自动从备份恢复")
         expect(store3.items.count == 1, "备份恢复后数据不丢失")
+
+        // 兼容旧版 phrases JSON 读取
+        let legacyURL = tempDir.appendingPathComponent("legacy.json")
+        let legacyJSON = """
+        {
+          "schemaVersion": 1,
+          "items": [
+            {
+              "id": "\(UUID().uuidString)",
+              "phrases": ["  ", "旧版第一条", "旧版第二条"],
+              "isVisible": true,
+              "style": "card",
+              "textSize": "large",
+              "alignment": "center",
+              "frame": { "x": 100, "y": 100, "width": 300, "height": 100 }
+            }
+          ],
+          "preferences": { "isEnabled": true, "lockOverlays": false, "showOnAllSpaces": true }
+        }
+        """
+        try! legacyJSON.data(using: .utf8)!.write(to: legacyURL, options: .atomic)
+        let legacyStore = DesktopMottoStore(fileURL: legacyURL)
+        expect(legacyStore.items.first?.displayText == "旧版第一条", "旧版 phrases 数据应无缝迁移取首条非空内容")
 
         store3.deleteItem(id: item.id)
         expect(store3.items.isEmpty, "删除提词后列表应清空")
